@@ -9,8 +9,9 @@ import { assemble, part } from './parts.ts';
 import { HEAD_RADIUS } from './skull.ts';
 import { shirtTexture } from './textures.ts';
 
-const LEG_LENGTH = 15;
-const TORSO_LENGTH = 16;
+const LEG_LENGTH = 18.5;
+const TORSO_LENGTH = 18;
+const HEAD_SCALE = 0.88;
 const BLACK = '#1d1c22';
 const GLOVE_WHITE = '#f8f8f2';
 
@@ -37,13 +38,14 @@ export class Bobblehead {
   readonly bulk: readonly { alongSpine: number; radius: number }[];
 
   constructor(outfit: Outfit) {
-    const { height = 1, girth = 1, headSize = 1 } = outfit.character;
-    const measures: Measures = { leg: LEG_LENGTH * height ** 2, torso: TORSO_LENGTH * height ** 1.1, girth };
+    const { height = 1, girth = 1 } = outfit.character;
+    const headSize = HEAD_SCALE * (outfit.character.headSize ?? 1);
+    const measures: Measures = { leg: LEG_LENGTH * height ** 1.7, torso: TORSO_LENGTH * height ** 1.1, girth };
     this.legLength = measures.leg + 2;
     this.standingHeight = this.legLength + measures.torso + (HEAD_LIFT + HEAD_RADIUS) * headSize;
     this.head = buildHead(outfit.character);
     this.head.scale.setScalar(headSize);
-    this.head.position.y = measures.torso + HEAD_LIFT * headSize - 1.4;
+    this.head.position.y = measures.torso + HEAD_LIFT * headSize - 0.6;
     this.arms = [buildArm(outfit, measures, -1), buildArm(outfit, measures, 1)];
     this.legs = [buildLeg(outfit, measures, -1), buildLeg(outfit, measures, 1)];
 
@@ -65,7 +67,7 @@ export class Bobblehead {
 
 function buildTorso({ character, kit }: Outfit, { torso, girth }: Measures): Mesh {
   const tummy = Math.max(0, girth - 1.1) * 4;
-  const outline = [[6.6, 0], [7.5 + tummy, 2.5], [7.8 + tummy, 6], [7.8 + tummy * 0.4, 9.5], [7.5, 12.6], [5, 15.2], [0.05, 16]];
+  const outline = [[8.5 + tummy * 0.1, -2.8], [8.2 + tummy * 0.8, 0.8], [7.7 + tummy, 4.4], [7.7 + tummy * 0.6, 8], [7.9, 11.4], [6.9, 13.8], [4.4, 15.4], [0.05, 16]];
   const profile = outline.map(([radius, y]) => new Vector2(radius! * girth, (y! / 16) * torso));
   // Starting at the back puts the middle of the texture on the chest.
   const geometry = new LatheGeometry(profile, 28, Math.PI);
@@ -80,15 +82,15 @@ const buildNeck = ({ character }: Outfit, { torso }: Measures): Mesh =>
   assemble([part(new CylinderGeometry(3.4, 4, 5, 14), character.skin, { at: [0, torso, 0] })]);
 
 const buildShorts = (kit: Kit, { girth }: Measures): Mesh => assemble([
-  part(new SphereGeometry(7.4, 22, 12), kit.shorts, { at: [0, 0.2, 0], size: [girth, 0.55, 0.84 * girth] }),
+  part(new SphereGeometry(7.4, 22, 12), kit.shorts, { at: [0, 0.2, 0], size: [0.95 * girth, 0.5, 0.78 * girth] }),
 ]);
 
 function buildArm({ character, kit, isKeeper }: Outfit, { torso, girth }: Measures, side: -1 | 1): Limb {
   const thickness = 0.72 + girth * 0.28;
-  const length = 5.6 * (torso / TORSO_LENGTH);
+  const length = 6.4 * (torso / TORSO_LENGTH);
   const upper = new Group();
   const lower = new Group();
-  upper.position.set(side * (6.9 * girth + 0.6), torso * 0.84, 0);
+  upper.position.set(side * (6.7 * girth + 0.6), torso * 0.78, 0);
   upper.add(assemble([
     ...(character.sleeves === 'rolled' ? rolledCuff(kit.shirt, { thickness, length }) : [hem(kit.trim, { thickness, length })]),
     part(new CapsuleGeometry(2.6 * thickness, length * 0.7, 5, 14), kit.shirt, { at: [0, -length * 0.42, 0] }),
@@ -112,11 +114,18 @@ const hem = (color: string, { thickness, length }: ArmSize): BufferGeometry =>
 const rolledCuff = (color: string, { thickness, length }: ArmSize): BufferGeometry[] => [0.8, 1.06, 1.3].map((along, fold) =>
   part(new TorusGeometry(2.1 * thickness, 1.05 * thickness, 8, 18), shade(color, 1 - fold * 0.06), { at: [0, -length * along, 0], turn: [Math.PI / 2 + 0.1 * fold, 0, 0] }));
 
-const handParts = (skin: string, { thickness, length }: ArmSize, side: -1 | 1): BufferGeometry[] => [
-  part(new SphereGeometry(2.4 * thickness, 14, 10), skin, { at: [0, -length * 1.2, 0], size: [0.75, 1, 1] }),
-  part(new SphereGeometry(2.1 * thickness, 14, 10), shade(skin, 0.96), { at: [-side * 0.5, -length * 1.2 - 2.2, 0.4], size: [0.7, 1, 1] }),
-  part(new CapsuleGeometry(0.75 * thickness, 1.6, 4, 8), skin, { at: [-side * 0.6, -length * 1.2 - 0.6, 2.5], turn: [0.5, 0, 0] }),
-];
+const FINGERS = [-1.35, -0.45, 0.45, 1.35];
+
+const handParts = (skin: string, { thickness, length }: ArmSize, side: -1 | 1): BufferGeometry[] => {
+  const wrist = -length * 1.15;
+  return [
+    part(new SphereGeometry(2.5 * thickness, 14, 10), skin, { at: [0, wrist, 0], size: [0.72, 1, 1] }),
+    ...FINGERS.map((across) => part(new CapsuleGeometry(0.62 * thickness, 1.7, 3, 7), shade(skin, 0.97), {
+      at: [-side * 0.6, wrist - 2.7 * thickness + Math.abs(across) * 0.25, across * thickness], turn: [0, 0, -side * 0.3],
+    })),
+    part(new CapsuleGeometry(0.75 * thickness, 1.6, 4, 8), skin, { at: [-side * 0.7, wrist - 0.6, 2.6 * thickness], turn: [0.6, 0, 0] }),
+  ];
+};
 
 /** Big padded gloves, easy to spot from the far side of the garden. */
 const gloveParts = (cuffColor: string, armLength: number): BufferGeometry[] => [
@@ -130,17 +139,17 @@ function buildLeg({ character, kit }: Outfit, { leg, girth }: Measures, side: -1
   const half = leg / 2;
   const upper = new Group();
   const lower = new Group();
-  upper.position.set(side * 3.7 * girth, 0, 0);
+  upper.position.set(side * 3.8 * girth, 0, 0);
   upper.add(assemble([
-    part(new CylinderGeometry(3.7 * thickness, 4.3 * thickness, half * 0.95, 18), kit.shorts, { at: [0, -half * 0.42, 0] }),
-    part(new BoxGeometry(0.5, half * 0.94, 1.3), kit.shirt, { at: [side * 3.95 * thickness, -half * 0.42, 0], turn: [0, 0, side * 0.08] }),
+    part(new CylinderGeometry(3.3 * thickness, 5 * thickness, half * 0.95, 18), kit.shorts, { at: [0, -half * 0.42, 0] }),
+    part(new BoxGeometry(0.5, half * 0.94, 1.3), kit.shirt, { at: [side * 4.2 * thickness, -half * 0.42, 0], turn: [0, 0, side * 0.19] }),
     part(new CapsuleGeometry(2.4 * thickness, half * 0.5, 4, 12), character.skin, { at: [0, -half * 0.75, 0] }),
   ]));
   lower.position.y = -half;
   lower.add(assemble([
     part(new CapsuleGeometry(2.25 * thickness, half * 0.55, 4, 12), sockColor(kit), { at: [0, -half * 0.5, 0] }),
     part(new CylinderGeometry(2.75 * thickness, 2.65 * thickness, 1.8, 16), shade(kit.trim, 0.93), { at: [0, -half * 0.2, 0] }),
-    ...bootParts(character.boots ?? BLACK, half),
+    ...bootParts(character, half),
   ]));
   upper.add(lower);
   return { upper, lower };
@@ -148,12 +157,16 @@ function buildLeg({ character, kit }: Outfit, { leg, girth }: Measures, side: -1
 
 const sockColor = (kit: Kit): string => kit.trim;
 
+const STUDS = [[-1.8, -1.6], [1.8, -1.6], [-2.1, 4], [2.1, 4], [0, 6.8]] as const;
+
 /** Chunky boots on a studded sole, with pale laces. */
-const bootParts = (color: string, half: number): BufferGeometry[] => [
-  part(new SphereGeometry(3.6, 18, 12), color, { at: [0, -half + 0.1, 1.9], size: [0.95, 0.78, 1.55] }),
-  part(new CylinderGeometry(2.9, 3.2, 3, 16), color, { at: [0, -half + 1.4, -0.5] }),
-  part(new SphereGeometry(3.6, 18, 6), shade(color, 0.6), { at: [0, -half - 1.4, 1.9], size: [0.98, 0.3, 1.6] }),
-  ...[1.6, 2.9, 4.2].map((z) => part(new BoxGeometry(2.6, 0.45, 0.5), '#e9e4d8', { at: [0, -half + 3.35 - z * 0.24, z], turn: [0.3, 0, 0] })),
-  ...[[-1.8, -1.6], [1.8, -1.6], [-1.9, 3.6], [1.9, 3.6], [0, 6]].map(([x, z]) =>
-    part(new CylinderGeometry(0.65, 0.5, 1, 8), shade(color, 0.5), { at: [x!, -half - 2.3, z!] })),
-];
+function bootParts({ boots = BLACK, soles }: Character, half: number): BufferGeometry[] {
+  const sole = soles ?? shade(boots, 0.6);
+  return [
+    part(new SphereGeometry(4, 18, 12), boots, { at: [0, -half + 0.2, 2.1], size: [0.95, 0.8, 1.55] }),
+    part(new CylinderGeometry(3, 3.5, 3.4, 16), boots, { at: [0, -half + 1.6, -0.6] }),
+    part(new SphereGeometry(4, 18, 6), sole, { at: [0, -half - 1.4, 2.1], size: [1, 0.3, 1.6] }),
+    ...[1.8, 3.2, 4.6].map((z) => part(new BoxGeometry(2.8, 0.5, 0.55), '#e9e4d8', { at: [0, -half + 3.85 - z * 0.24, z], turn: [0.3, 0, 0] })),
+    ...STUDS.map(([x, z]) => part(new CylinderGeometry(0.75, 0.6, 1, 8), shade(sole, 0.88), { at: [x, -half - 2.3, z] })),
+  ];
+}

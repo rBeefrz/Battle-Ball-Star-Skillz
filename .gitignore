@@ -3,7 +3,7 @@ dist/
 .env*
 .playwright-mcp/
 
-# Raw Mixamo downloads: licence for public redistribution not confirmed, so only baked sprites get committed
+# Mixamo clips and converted movement may ship inside the finished game, but not as files of their own
 art/source/
 
 # Private reference photos: never commit or publish

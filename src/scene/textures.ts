@@ -166,14 +166,21 @@ function wobblyLine(ctx: Ctx, points: readonly (readonly [number, number])[]): v
 const SHIRT_WIDTH = 512;
 const SHIRT_HEIGHT = 256;
 
+/** Rises from one hip to the other shoulder; `place` puts it on the chest or mirrors it onto the back. */
+function paintSash(ctx: Ctx, place: (x: number) => number): void {
+  ctx.beginPath();
+  for (const [x, y] of [[150, 256], [226, 256], [378, 40], [310, 40]] as const) ctx.lineTo(place(x), y);
+  ctx.fill();
+}
+
 /** Wraps right round the torso; the middle of the picture is the player's chest. */
 const SHIRT_PAINTERS: Record<ShirtPattern, Painter> = {
   stripe: (ctx) => ctx.fillRect(0, 96, SHIRT_WIDTH, 44),
-  hoops: (ctx) => { ctx.fillRect(0, 92, SHIRT_WIDTH, 18); ctx.fillRect(0, 126, SHIRT_WIDTH, 18); },
+  hoops: (ctx) => { ctx.fillRect(0, 112, SHIRT_WIDTH, 13); ctx.fillRect(0, 133, SHIRT_WIDTH, 13); },
   sash: (ctx) => {
-    ctx.beginPath();
-    for (const [x, y] of [[148, 256], [212, 256], [372, 22], [316, 22]] as const) ctx.lineTo(x, y);
-    ctx.fill();
+    paintSash(ctx, (x) => x);
+    paintSash(ctx, (x) => SHIRT_WIDTH * 1.5 - x);
+    paintSash(ctx, (x) => SHIRT_WIDTH * 0.5 - x);
   },
 };
 

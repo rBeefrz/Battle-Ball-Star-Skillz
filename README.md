@@ -6,7 +6,8 @@ Arcade 3-on-3 football in a walled garden. No referee, no throw-ins, big hits, b
 
 **In the browser:** https://rbeefrz.github.io/Battle-Ball-Star-Skillz/
 
-Every push to `main` runs the tests and, if they pass, updates that page.
+Every push to `main` runs the tests and, if they pass, publishes `release/index.html` there. To update the public game, run
+`npm run release` and commit the result.
 
 **On your machine:** needs Node 22.18 or newer.
 
@@ -14,6 +15,7 @@ Every push to `main` runs the tests and, if they pass, updates that page.
 npm install
 npm run dev      # http://localhost:5173, refresh the page to rebuild
 npm run build    # one self-contained page in dist/index.html
+npm run release  # the same page, saved in release/ for publishing
 ```
 
 | Action | Player 1 (QWERTY / AZERTY) | Player 2 (QWERTY / AZERTY) | Gamepad |
@@ -50,7 +52,8 @@ See how the game has changed in the [version history](VERSION_HISTORY.md).
 
 The game has its own simple animation. To use Mixamo movement on your computer instead, download the clips listed in
 `tools/bakeMotion.mjs` as FBX (binary, without skin, 30 fps) into `art/source/`, run `npm run motion`, and refresh.
-Neither the downloads nor the converted file belong in this public repository, so git ignores both.
+Neither the downloads nor the converted file belong in this public repository, so git ignores both. The movement only
+ships inside the finished game, which is why the release is built on a computer that has the clips.
 
 ```sh
 npm test           # behaviour tests
