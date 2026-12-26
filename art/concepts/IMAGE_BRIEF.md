@@ -19,7 +19,8 @@ If you cannot open links, ask for the two images to be attached.
 2. Attach the chosen image as a style reference for steps 2 and 3.
 3. In step 2, make `brick` first and get it approved before the other 15.
 4. Save PNGs, at the largest size you can, in `art/concepts/` under the exact names given. Add `-v2`, `-v3` for variations.
-5. Do not save anything elsewhere in `art/`: the game loads pictures from there.
+5. Reject any image with badges, numbers, lettering, brand-like marks on kit or boots, odd socks, or the wrong number of players, and make it again.
+6. Do not save anything elsewhere in `art/`: the game loads pictures from there.
 
 ---
 
@@ -34,17 +35,19 @@ CAMERA: high three-quarter broadcast view, about 45 degrees down, whole bodies v
 
 SCENE: exactly six outfield players around the centre circle, three per team, contesting one loose football. Dynamic poses: sprinting, shoulder-barging, sliding, winding up a shot. Fierce expressions.
 
-RED TEAM: red shirt (#E8372C) with one cream chest stripe (#FFE9C9), dark red shorts (#7D1420), cream socks.
+RED TEAM: red shirt with one cream chest stripe, dark red shorts, cream socks.
 - Huge bald bruiser, tan skin, dented forehead, thick neck, grim smile. The heaviest build in the game.
 - Wiry winger, light skin, tall orange mohawk, cocky grin.
 - Stocky docker, dark brown skin, cream flat cap, thick forearms, unimpressed stare.
 
-BLUE TEAM: royal blue shirt (#2F6BFF) with one yellow chest stripe (#FFE14A), navy shorts (#14287A), yellow socks.
+BLUE TEAM: royal blue shirt with one yellow chest stripe, navy shorts, yellow socks.
 - Skinny and hyperactive, fair skin, spiky bright yellow hair, wide eyes, manic grin.
 - Calm playmaker, very dark skin, big round black afro, one raised eyebrow.
 - Lean and aloof, tan skin, long straight ice-blue hair, half-closed eyes.
 
 PITCH: bright, slightly glossy striped artificial turf with scuffs, white lines, soft shadows under the players. A large gold star inside a red ring is painted across the centre circle.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art. Also avoid a scoreboard or any on-screen display.
 ```
@@ -65,9 +68,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: Huge bald bruiser, tan skin, dented forehead, thick neck, grim smile. The heaviest build in the game.
-KIT: red shirt (#E8372C) with one cream chest stripe (#FFE9C9), dark red shorts (#7D1420), cream socks.
+KIT: red shirt with one cream chest stripe, dark red shorts, cream socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
@@ -80,9 +85,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: Wiry winger, light skin, tall orange mohawk, cocky grin.
-KIT: red shirt (#E8372C) with one cream chest stripe (#FFE9C9), dark red shorts (#7D1420), cream socks.
+KIT: red shirt with one cream chest stripe, dark red shorts, cream socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
@@ -95,9 +102,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: Stocky docker, dark brown skin, cream flat cap, thick forearms, unimpressed stare.
-KIT: red shirt (#E8372C) with one cream chest stripe (#FFE9C9), dark red shorts (#7D1420), cream socks.
+KIT: red shirt with one cream chest stripe, dark red shorts, cream socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
@@ -110,9 +119,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: A goalkeeper. Broad and solid, light tan skin, short brown hair under a red headband, calm heavy-lidded look.
-KIT: golden yellow long-sleeved goalkeeper shirt (#F2C230) with one dark brown chest stripe (#3A2A10), dark brown shorts and socks, big padded goalkeeper gloves.
+KIT: golden yellow long-sleeved goalkeeper shirt with one dark brown chest stripe, dark brown shorts and socks, big padded goalkeeper gloves.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
@@ -127,9 +138,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: Skinny and hyperactive, fair skin, spiky bright yellow hair, wide eyes, manic grin.
-KIT: royal blue shirt (#2F6BFF) with one yellow chest stripe (#FFE14A), navy shorts (#14287A), yellow socks.
+KIT: royal blue shirt with one yellow chest stripe, navy shorts, yellow socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
@@ -142,9 +155,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: Calm playmaker, very dark skin, big round black afro, one raised eyebrow.
-KIT: royal blue shirt (#2F6BFF) with one yellow chest stripe (#FFE14A), navy shorts (#14287A), yellow socks.
+KIT: royal blue shirt with one yellow chest stripe, navy shorts, yellow socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
@@ -157,9 +172,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: Lean and aloof, tan skin, long straight ice-blue hair, half-closed eyes.
-KIT: royal blue shirt (#2F6BFF) with one yellow chest stripe (#FFE14A), navy shorts (#14287A), yellow socks.
+KIT: royal blue shirt with one yellow chest stripe, navy shorts, yellow socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
@@ -172,9 +189,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: A goalkeeper. Long arms, brown skin, dark brown hair in a top bun, intense focused stare.
-KIT: bright pink long-sleeved goalkeeper shirt (#FF8AD0) with one plum chest stripe (#5A1450), plum shorts and socks, big padded goalkeeper gloves.
+KIT: bright pink long-sleeved goalkeeper shirt with one plum chest stripe, plum shorts and socks, big padded goalkeeper gloves.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
@@ -189,9 +208,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: Powerful striker, brown skin, long flame-red hair, furious scowl.
-KIT: orange shirt (#FF8A1F) with one dark maroon chest stripe (#4A1230), dark maroon shorts and socks.
+KIT: orange shirt with one dark maroon chest stripe, dark maroon shorts and socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
@@ -204,9 +225,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: Cheeky and springy, fair skin, fluffy cream afro like llama wool, puffed-out cheeks.
-KIT: orange shirt (#FF8A1F) with one dark maroon chest stripe (#4A1230), dark maroon shorts and socks.
+KIT: orange shirt with one dark maroon chest stripe, dark maroon shorts and socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
@@ -219,9 +242,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: Athletic, very dark skin, bright orange hair in a top bun, smouldering stare.
-KIT: orange shirt (#FF8A1F) with one dark maroon chest stripe (#4A1230), dark maroon shorts and socks.
+KIT: orange shirt with one dark maroon chest stripe, dark maroon shorts and socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
@@ -234,9 +259,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: A goalkeeper. Thick-set, tan skin, dark maroon mohawk, broken nose, daring grin.
-KIT: teal long-sleeved goalkeeper shirt (#49C6B1) with one very dark green chest stripe (#0F3D3A), very dark green shorts and socks, big padded goalkeeper gloves.
+KIT: teal long-sleeved goalkeeper shirt with one very dark green chest stripe, very dark green shorts and socks, big padded goalkeeper gloves.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
@@ -251,9 +278,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: Slim trickster, light tan skin, spiky mint green hair, sly sideways smirk.
-KIT: purple shirt (#6F3FD1) with one mint green chest stripe (#7DFFB0), near-black purple shorts (#1C1236), mint green socks.
+KIT: purple shirt with one mint green chest stripe, near-black purple shorts, mint green socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
@@ -266,9 +295,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: Hulking enforcer, very pale skin, black hair, red headband, heavy brow, no smile.
-KIT: purple shirt (#6F3FD1) with one mint green chest stripe (#7DFFB0), near-black purple shorts (#1C1236), mint green socks.
+KIT: purple shirt with one mint green chest stripe, near-black purple shorts, mint green socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
@@ -281,9 +312,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: Small and quick, dark brown skin, silver hair in a top bun, darting glance.
-KIT: purple shirt (#6F3FD1) with one mint green chest stripe (#7DFFB0), near-black purple shorts (#1C1236), mint green socks.
+KIT: purple shirt with one mint green chest stripe, near-black purple shorts, mint green socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
@@ -296,9 +329,11 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
 CHARACTER: A goalkeeper. Tall and gaunt, tan skin, black flat cap pulled low, deadpan stare.
-KIT: pale silver long-sleeved goalkeeper shirt (#DFE4F2) with one near-black purple chest stripe (#1C1236), grey shorts (#59607A), dark socks, big padded goalkeeper gloves.
+KIT: pale silver long-sleeved goalkeeper shirt with one near-black purple chest stripe, grey shorts, dark socks, big padded goalkeeper gloves.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
+
+PLAIN KIT: no club badge, no maker's mark, no shirt or shorts numbers, no side stripes, plain solid black boots with no stripes or symbols.
 
 AVOID: text, numbers, logos, watermarks, real brands, real people, ice, ice skates, hockey sticks, helmets, extra people, extra limbs, pixel art.
 ```
