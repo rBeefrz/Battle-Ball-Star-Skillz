@@ -5,8 +5,9 @@ import { knockDown, startBarge, startSlide } from '../src/sim/contact.ts';
 import { ITEM_KINDS, useItem } from '../src/sim/items.ts';
 import { stepMatch } from '../src/sim/match.ts';
 import { takeBall } from '../src/sim/possession.ts';
-import { GOAL, PITCH } from '../src/sim/tuning.ts';
+import { BODY, GOAL, PITCH } from '../src/sim/tuning.ts';
 import type { Match, Player } from '../src/sim/types.ts';
+import { distance } from '../src/core/vec.ts';
 import { newMatch, pad, run, runUntil, stagedMatch } from './helpers.ts';
 
 const HOME_STRIKER = 0;
@@ -303,5 +304,45 @@ describe('mayhem', () => {
       assert.equal(match.events.filter((event) => event.kind === 'itemUsed').length, 1, item);
       assert.equal(match.teams.home.item, undefined, item);
     }
+  });
+});
+
+describe('bodies', () => {
+  const gapBetween = (first: Player, second: Player): number => distance(first.position, second.position);
+
+  test('players never stand inside each other', () => {
+    const match = newMatch({ seed: 5 });
+    let closest = Infinity;
+    for (let step = 0; step < 60 * 60; step += 1) {
+      stepMatch(match, []);
+      const upright = match.players.filter(({ stance, shrinkTime }) => stance !== 'down' && shrinkTime === 0);
+      upright.forEach((first, index) => upright.slice(index + 1).forEach((second) => {
+        closest = Math.min(closest, gapBetween(first, second));
+      }));
+    }
+    assert.ok(closest > BODY.radius, `two players came within ${closest}`);
+  });
+
+  test('running into somebody stops the runner instead of passing through', () => {
+    const match = stagedMatch({ controllerSides: ['home'] });
+    const runner = place(match, HOME_STRIKER, -60, 0);
+    const wall = place(match, AWAY_STRIKER, 0, 0);
+    wall.stance = 'frozen';
+    wall.stanceTime = Infinity;
+    match.ball.position = { x: 300, y: 150 };
+    run(match, 0.6, [pad({ move: { x: 1, y: 0 } })]);
+    assert.ok(runner.position.x < wall.position.x);
+    assert.ok(gapBetween(runner, wall) > BODY.radius * 1.8);
+  });
+
+  test('somebody lying down is not shoved along by a player walking into them', () => {
+    const match = stagedMatch();
+    const fallen = place(match, AWAY_STRIKER, 0, 0);
+    fallen.stance = 'down';
+    fallen.stanceTime = 1;
+    const walker = place(match, HOME_STRIKER, -10, 0);
+    stepMatch(match, []);
+    assert.deepEqual(fallen.position, { x: 0, y: 0 });
+    assert.ok(gapBetween(walker, fallen) >= BODY.radius);
   });
 });

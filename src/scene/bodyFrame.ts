@@ -53,6 +53,49 @@ export function lookUp(frame: BodyFrame, glance: number): BodyFrame {
   };
 }
 
+const HALF_LEG = new Vector3(0, -0.5, 0);
+const WIDEST_SWING = 2.4;
+/** How much more the arms swing for every bit extra the legs do. */
+const ARM_SHARE = 0.8;
+const KNEE_SHARE = 0.35;
+
+/** Extra height at full stride, so that short legs fly instead of doing the splits. */
+const LEAP = 0.3;
+
+/** The same stride with bigger swings and longer leaps: 1 changes nothing. */
+export function exaggerate(frame: BodyFrame, gusto: number): BodyFrame {
+  const extra = gusto - 1;
+  const swing = ({ upper, lower }: LimbTurn, upperShare: number, lowerShare: number): LimbTurn => ({
+    upper: turnFurther(upper, 1 + extra * upperShare), lower: turnFurther(lower, 1 + extra * lowerShare),
+  });
+  const bigger: BodyFrame = {
+    ...frame,
+    arms: [swing(frame.arms[0], ARM_SHARE, 0), swing(frame.arms[1], ARM_SHARE, 0)],
+    legs: [swing(frame.legs[0], 1, KNEE_SHARE), swing(frame.legs[1], 1, KNEE_SHARE)],
+  };
+  const sunkBy = Math.max(0, lowestFoot(frame) - lowestFoot(bigger));
+  const leap = Math.abs(footReach(bigger, 0) - footReach(bigger, 1)) * extra * LEAP;
+  return { ...bigger, hips: frame.hips.clone().add(new Vector3(0, sunkBy + leap, 0)) };
+}
+
+function turnFurther(joint: Quaternion, factor: number): Quaternion {
+  const { x, y, z, w } = joint.w < 0 ? new Quaternion(-joint.x, -joint.y, -joint.z, -joint.w) : joint;
+  const axis = new Vector3(x, y, z);
+  if (axis.lengthSq() < 1e-8) return joint.clone();
+  const angle = 2 * Math.acos(Math.min(1, w));
+  return new Quaternion().setFromAxisAngle(axis.normalize(), Math.max(angle, Math.min(WIDEST_SWING, angle * factor)));
+}
+
+/** Where a foot is compared with the hips, in leg lengths. */
+function footFromHips({ pelvis, legs }: BodyFrame, side: 0 | 1): Vector3 {
+  const thigh = pelvis.clone().multiply(legs[side].upper);
+  const shin = thigh.clone().multiply(legs[side].lower);
+  return HALF_LEG.clone().applyQuaternion(thigh).add(HALF_LEG.clone().applyQuaternion(shin));
+}
+
+const footReach = (frame: BodyFrame, side: 0 | 1): number => footFromHips(frame, side).z;
+const lowestFoot = (frame: BodyFrame): number => frame.hips.y + Math.min(footFromHips(frame, 0).y, footFromHips(frame, 1).y);
+
 /** Eases every joint towards the frame, so that changes of action never snap. */
 export function easeInto(figure: Bobblehead, frame: BodyFrame, seconds: number): void {
   const blend = 1 - Math.exp(-SMOOTHING * seconds);

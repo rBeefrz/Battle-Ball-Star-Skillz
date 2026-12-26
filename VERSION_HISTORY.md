@@ -17,6 +17,8 @@ The match, now drawn in real-time 3D.
 - Wily limps for a moment after a knock
 - A closer camera that zooms with the action, and players who watch the ball
 - Glossy arcade lettering, scoreboard, menus and item icons in place of the pixel ones
+- Solid bodies: players jostle and slip past each other instead of running through
+- Big, bounding strides, with a different amount of bounce for each player
 
 | | |
 |---|---|

@@ -63,9 +63,14 @@ function slideToHalt(player: Player): void {
 }
 
 export function advance(player: Player): void {
-  const next = add(player.position, scale(player.velocity, STEP));
+  player.position = add(player.position, scale(player.velocity, STEP));
+  keepInsideCage(player);
+}
+
+export function keepInsideCage(player: Player): void {
+  const { x, y } = player.position;
   player.position = vec(
-    clamp(next.x, EDGE_MARGIN - PITCH.halfLength, PITCH.halfLength - EDGE_MARGIN),
-    clamp(next.y, EDGE_MARGIN - PITCH.halfWidth, PITCH.halfWidth - EDGE_MARGIN),
+    clamp(x, EDGE_MARGIN - PITCH.halfLength, PITCH.halfLength - EDGE_MARGIN),
+    clamp(y, EDGE_MARGIN - PITCH.halfWidth, PITCH.halfWidth - EDGE_MARGIN),
   );
 }

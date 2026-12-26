@@ -1,10 +1,10 @@
 import type { Action, Fall, Kick } from './action.ts';
-import { blendFrames, type BodyFrame } from './bodyFrame.ts';
+import { blendFrames, type BodyFrame, exaggerate } from './bodyFrame.ts';
 import type { Mannerisms } from './mannerisms.ts';
 import { type ClipName, clipNamed, frameAt, mirrored } from './motion.ts';
 
 /** Which moment of which recording to show. */
-interface Cue { clip: ClipName; time: number; isMirrored?: boolean; blend?: { cue: Cue; share: number } }
+interface Cue { clip: ClipName; time: number; isMirrored?: boolean; gusto?: number; blend?: { cue: Cue; share: number } }
 
 /** Moments within the recordings, in seconds. */
 const KICKS: Record<Kick, { clip: ClipName; strike: number; finish: number; length: number }> = {
@@ -44,10 +44,11 @@ export function recordedFrame(action: Action, mannerisms: Mannerisms): BodyFrame
   return cue && play(cue);
 }
 
-function play({ clip: name, time, isMirrored, blend }: Cue): BodyFrame | undefined {
+function play({ clip: name, time, isMirrored, gusto, blend }: Cue): BodyFrame | undefined {
   const clip = clipNamed(name);
   if (!clip) return undefined;
-  const frame = isMirrored ? mirrored(frameAt(clip, time)) : frameAt(clip, time);
+  const recorded = isMirrored ? mirrored(frameAt(clip, time)) : frameAt(clip, time);
+  const frame = gusto ? exaggerate(recorded, gusto) : recorded;
   const other = blend && play(blend.cue);
   return other ? blendFrames(frame, other, blend.share) : frame;
 }
@@ -105,8 +106,8 @@ function kicking({ kick, sinceKick }: Action): Cue {
   return { clip, time: between(strike, finish, sinceKick / length) };
 }
 
-function running({ isSprinting, strides, sinceGettingUp }: Action, { jog, sprint, limp }: Mannerisms): Cue {
-  const cue = striding(isSprinting ? sprint : jog, strides);
+function running({ isSprinting, strides, sinceGettingUp }: Action, { jog, sprint, limp, gusto }: Mannerisms): Cue {
+  const cue = { ...striding(isSprinting ? sprint : jog, strides), gusto };
   if (!limp || sinceGettingUp >= LIMP.gone) return cue;
   return { ...cue, blend: { cue: striding(limp, strides), share: between(1, 0, (sinceGettingUp - LIMP.fadesFrom) / (LIMP.gone - LIMP.fadesFrom)) } };
 }

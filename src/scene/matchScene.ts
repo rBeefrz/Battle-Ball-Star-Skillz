@@ -357,7 +357,7 @@ function distanceToFit({ players, ball }: Match): number {
 }
 
 /** Short legs take more steps to cover the same ground. */
-const strideLength = ({ legLength }: Bobblehead): number => 26 + legLength * 1.7;
+const strideLength = ({ legLength }: Bobblehead): number => 30 + legLength * 2;
 
 function roll(mesh: Mesh, velocity: Vec, seconds: number): void {
   const speed = magnitude(velocity);

@@ -8,11 +8,14 @@ export const GOAL_ZONE = { depth: 85, halfWidth: 72, leeway: 12 };
 
 export const RUN = {
   baseSpeed: 118, speedPerStat: 8, sprintFactor: 1.38, carryFactor: 0.94, chargeFactor: 0.72,
-  acceleration: 950, slideFriction: 260, energyDrain: 0.42, energyRecovery: 0.24, bodyRadius: 10,
+  acceleration: 950, slideFriction: 260, energyDrain: 0.42, energyRecovery: 0.24,
 };
 
+/** How much room players take up. Somebody on the floor is easier to step around. */
+export const BODY = { radius: 14, fallenRadius: 5 };
+
 export const HIT = {
-  reach: 22,
+  reach: 30,
   baseStun: 0.75, stunPerPower: 0.09, knockback: 210, getUpProtection: 0.8, ballPopSpeed: 170, ballPopClimb: 120,
 };
 
@@ -39,7 +42,7 @@ export const SWEEP = { speed: 250, climb: 40, reachHeight: 16 };
 export const BALL = {
   gravity: 430, groundDrag: 0.85, airDrag: 0.12, bounce: 0.55, wallBounce: 0.72, restClimb: 28,
   dribbleDistance: 13, dribbleFollow: 22, controlRadius: 17, keeperControlRadius: 21, controlHeight: 34,
-  kickerCooldown: 0.28, looseShotSpeed: 290, blockDamping: 0.3, pokeChancePerSecond: 1.5, pokeRadius: 13,
+  kickerCooldown: 0.28, looseShotSpeed: 290, blockDamping: 0.3, pokeChancePerSecond: 1.5, pokeRadius: 20,
 };
 
 export const PASS = {
@@ -68,7 +71,7 @@ export const ITEM = {
   firstSpawn: 5, minGap: 6, maxGap: 10, maxCrates: 2, pickupRadius: 20, crateLife: 14,
   titanTime: 7, shrinkTime: 7, freezeTime: 2.4, magnetTime: 6, brickTime: 6, slickTime: 9,
   slickRadius: 20, slickCount: 3, slickSpacing: 44, slipTime: 0.9,
-  magnetRadius: 150, magnetPull: 900, titanScale: 1.55, shrinkScale: 0.62, titanTrampleReach: 26,
+  magnetRadius: 150, magnetPull: 900, titanScale: 1.55, shrinkScale: 0.62, titanTrampleReach: 37,
 };
 
 export const STAR_METER = {

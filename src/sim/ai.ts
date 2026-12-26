@@ -25,8 +25,8 @@ const TEMPERAMENTS: Record<Difficulty, Temperament> = {
 
 const NO_COMMAND: Command = { kind: 'none' };
 const PRESSURE_DISTANCE = 48;
-const BARGE_RANGE = HIT.reach * 1.9;
-const SLIDE_RANGE = 85;
+const BARGE_RANGE = HIT.reach * 1.65;
+const SLIDE_RANGE = 98;
 const ARRIVAL_DISTANCE = 8;
 const KEEPER_ROOM = 170;
 /** How far short of halfway the last man waits while the others attack. */

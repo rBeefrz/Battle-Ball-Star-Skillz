@@ -1,8 +1,9 @@
-import { add, directionTo, distance, magnitude, normalize, scale, type Vec } from '../core/vec.ts';
+import { add, directionTo, distance, dot, magnitude, normalize, scale, subtract, type Vec } from '../core/vec.ts';
+import { keepInsideCage } from './movement.ts';
 import { releaseBall, takeBall } from './possession.ts';
 import { addStarPower, ballOwner, bodyScale, emit, hasBall, isOnFeet, opponents } from './queries.ts';
 import type { Match, Player, Stance } from './types.ts';
-import { BALL, BARGE, HIT, ITEM, RUN, SLIDE, STEP, SWEEP, type Tackle } from './tuning.ts';
+import { BALL, BARGE, BODY, HIT, ITEM, SLIDE, STEP, SWEEP, type Tackle } from './tuning.ts';
 
 interface Knock { push: Vec; stun: number }
 
@@ -111,21 +112,35 @@ function pokeForBall(match: Match): void {
 }
 
 function separateBodies(players: readonly Player[]): void {
-  const upright = players.filter((player) => player.stance !== 'down');
-  upright.forEach((first, index) => {
-    for (const second of upright.slice(index + 1)) pushApart(first, second);
+  players.forEach((first, index) => {
+    for (const second of players.slice(index + 1)) pushApart(first, second);
   });
+  players.forEach(keepInsideCage);
 }
+
+const isDown = ({ stance }: Player): boolean => stance === 'down';
+const bodyRadius = (player: Player): number => (isDown(player) ? BODY.fallenRadius : BODY.radius) * bodyScale(player);
+/** Keepers hold their ground, and nobody is shoved along while lying down. */
+const isImmovable = (player: Player): boolean => player.isKeeper || isDown(player);
 
 function pushApart(first: Player, second: Player): void {
   const gap = distance(first.position, second.position);
-  const overlap = RUN.bodyRadius * (bodyScale(first) + bodyScale(second)) - gap;
-  if (overlap <= 0) return;
+  const overlap = bodyRadius(first) + bodyRadius(second) - gap;
+  const areBothImmovable = isImmovable(first) && isImmovable(second);
+  if (overlap <= 0 || areBothImmovable) return;
   const away = gap === 0 ? { x: 0, y: 1 } : directionTo(first.position, second.position);
-  const keeperHolds = first.isKeeper || second.isKeeper;
-  const firstShare = first.isKeeper ? 0 : keeperHolds ? 1 : 0.5;
+  const firstShare = isImmovable(first) ? 0 : isImmovable(second) ? 1 : 0.5;
   first.position = add(first.position, scale(away, -overlap * firstShare));
   second.position = add(second.position, scale(away, overlap * (1 - firstShare)));
+  if (isOnFeet(first) && isOnFeet(second)) stopClosingIn(first, second, { away, firstShare });
+}
+
+/** Takes away the speed at which two players run into each other, so that they jostle and slip past instead of running on the spot. */
+function stopClosingIn(first: Player, second: Player, { away, firstShare }: { away: Vec; firstShare: number }): void {
+  const closing = dot(subtract(first.velocity, second.velocity), away);
+  if (closing <= 0) return;
+  first.velocity = add(first.velocity, scale(away, -closing * firstShare));
+  second.velocity = add(second.velocity, scale(away, closing * (1 - firstShare)));
 }
 
 export const isMoving = (player: Player): boolean => magnitude(player.velocity) > 12;
