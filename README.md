@@ -30,6 +30,8 @@ With one player, both key sets work. `Esc` pauses and lists every item and star 
 - **One-timers:** hold shoot while a pass is on its way, release when it arrives. Harder to save.
 - **Star shots:** hits, passes, shots and saves fill the star meter. When it is full, a fully charged shot becomes that character's star shot.
 
+See how the game has changed in the [version history](VERSION_HISTORY.md).
+
 ## How the code fits together
 
 | Folder | Job |
