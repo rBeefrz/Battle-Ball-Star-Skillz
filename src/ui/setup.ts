@@ -24,8 +24,8 @@ export type ChoiceKey = keyof Choices;
 const OPTION_COUNTS: Record<ChoiceKey, number> = {
   mode: MODES.length, home: TEAMS.length, away: TEAMS.length, rules: RULES.length, difficulty: DIFFICULTIES.length,
 };
-const DEFAULTS: Choices = { mode: 0, home: 0, away: 1, rules: 0, difficulty: 0 };
-const STORAGE_KEY = 'battle-ball-choices';
+const DEFAULTS: Choices = { mode: 0, home: 4, away: 5, rules: 0, difficulty: 0 };
+const STORAGE_KEY = 'battle-ball-choices-3d';
 
 export function changeChoice(choices: Choices, key: ChoiceKey, step: number): void {
   const count = OPTION_COUNTS[key];

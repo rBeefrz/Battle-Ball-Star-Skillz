@@ -2,13 +2,18 @@ import { Sound } from './audio/sound.ts';
 import { Input } from './input/input.ts';
 import { loadArt } from './render/art.ts';
 import { VIEW } from './render/canvas.ts';
+import { Portraits } from './scene/portraits.ts';
+import { Stage } from './scene/stage.ts';
 import { type Point, type Screen, TitleScreen } from './ui/screens.ts';
 
+/** Menus are laid out on a 640x360 grid but drawn at three times that. */
+const OVERLAY_SHARPNESS = 3;
+
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
-canvas.width = VIEW.width;
-canvas.height = VIEW.height;
+canvas.width = VIEW.width * OVERLAY_SHARPNESS;
+canvas.height = VIEW.height * OVERLAY_SHARPNESS;
 const ctx = canvas.getContext('2d')!;
-ctx.imageSmoothingEnabled = false;
+ctx.scale(OVERLAY_SHARPNESS, OVERLAY_SHARPNESS);
 
 const input = new Input(window);
 const sound = new Sound();
@@ -42,5 +47,15 @@ function run(firstScreen: Screen): void {
   requestAnimationFrame(frame);
 }
 
+function openStage(): Stage {
+  try {
+    return new Stage(document.querySelector<HTMLCanvasElement>('#stage')!);
+  } catch (error) {
+    document.querySelector('#notice')!.textContent = 'This game needs 3D graphics (WebGL), which this browser has switched off.';
+    throw error;
+  }
+}
+
 await loadArt();
-run(new TitleScreen({ input, sound }));
+const stage = openStage();
+run(new TitleScreen({ input, sound, stage, portraits: new Portraits(stage) }));

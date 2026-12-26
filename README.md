@@ -1,6 +1,6 @@
 # Battle Ball: Star Skillz
 
-Arcade 3-on-3 caged football. No referee, no throw-ins, big hits, bent shots and daft power-ups.
+Arcade 3-on-3 football in a walled garden. No referee, no throw-ins, big hits, bent shots and daft power-ups.
 
 ## Play
 
@@ -38,10 +38,11 @@ See how the game has changed in the [version history](VERSION_HISTORY.md).
 |---|---|
 | `src/sim` | The match itself: rules, physics, AI. Runs at a fixed 60 steps a second, is seeded, and never touches the browser. |
 | `src/sim/tuning.ts` | Every number that affects feel or balance. |
-| `src/render`, `src/audio` | Draw and play what the simulation reports through `match.events`. |
+| `src/scene` | The 3D world (three.js): garden, jointed characters, animation, camera. It only reads the match. |
+| `src/render`, `src/audio` | Text, icons, particles and sound, driven by `match.events`. |
 | `src/input`, `src/ui` | Keyboard, gamepads and menus. |
 | `src/data/teams.ts` | Teams, characters, stats. |
-| `art/` | Optional pictures that replace the built-in art. See [docs/ART_BRIEF.md](docs/ART_BRIEF.md). |
+| `art/` | Optional `logo` and `icons` pictures that replace the built-in ones, and the [image brief](art/concepts/IMAGE_BRIEF.md). |
 
 ```sh
 npm test           # behaviour tests

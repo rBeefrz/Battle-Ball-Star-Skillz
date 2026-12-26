@@ -1,11 +1,13 @@
 import { STAR_SKILL_INFO, TEAMS } from '../data/teams.ts';
+import { LineUpScene } from '../scene/lineUpScene.ts';
+import { MatchScene } from '../scene/matchScene.ts';
+import type { Portraits } from '../scene/portraits.ts';
+import type { Stage } from '../scene/stage.ts';
 import type { Input, MenuInput } from '../input/input.ts';
 import type { Sound } from '../audio/sound.ts';
-import { artImage } from '../render/art.ts';
 import { type Ctx, VIEW } from '../render/canvas.ts';
 import { Effects } from '../render/effects.ts';
 import { drawItemIcon } from '../render/icons.ts';
-import { MatchView } from '../render/matchView.ts';
 import { drawText } from '../render/pixelFont.ts';
 import { ITEM_INFO, ITEM_KINDS } from '../sim/items.ts';
 import { createMatch, stepMatch } from '../sim/match.ts';
@@ -14,9 +16,10 @@ import type { Match, TeamState } from '../sim/types.ts';
 import {
   awayTeam, changeChoice, type ChoiceKey, type Choices, DIFFICULTIES, homeTeam, loadChoices, MODES, RULES, saveChoices, toMatchSetup,
 } from './setup.ts';
-import { drawCharacter, drawCharacterCard, drawLogo, drawSunburst, INK } from './widgets.ts';
+import { drawMatchOverlay } from './matchOverlay.ts';
+import { drawCharacterCard, drawLogo, drawSunburst, INK } from './widgets.ts';
 
-export interface Services { input: Input; sound: Sound }
+export interface Services { input: Input; sound: Sound; stage: Stage; portraits: Portraits }
 export interface Point { x: number; y: number }
 
 export interface Screen {
@@ -26,50 +29,38 @@ export interface Screen {
 }
 
 const SLOWEST_FRAME = 0.1;
-const walkFrame = (time: number): number => Math.floor(time * 6) % 4;
+const GARDEN_TEAMS = TEAMS.filter(({ id }) => id === 'hoppers' || id === 'crashers');
 
-function drawBackdrop(ctx: Ctx, time: number): void {
-  const picture = artImage('title');
-  if (picture) ctx.drawImage(picture, 0, 0, VIEW.width, VIEW.height);
-  else drawSunburst(ctx, time, ['#ff9a1f', '#f0761a']);
-}
+/** Lets the 3D picture underneath show through. */
+const clearOverlay = (ctx: Ctx): void => ctx.clearRect(0, 0, VIEW.width, VIEW.height);
 
 export class TitleScreen implements Screen {
   private time = 0;
   private readonly services: Services;
+  private readonly lineUp: LineUpScene;
 
   constructor(services: Services) {
     this.services = services;
+    this.lineUp = new LineUpScene(services.stage, GARDEN_TEAMS);
     services.sound.playMusic();
   }
 
   update(seconds: number, menu: MenuInput, click: Point | undefined): Screen {
     this.time += seconds;
+    this.lineUp.update(this.time, seconds);
+    this.services.stage.render(seconds);
     if (!menu.confirm && !click) return this;
+    this.lineUp.dispose();
     this.services.sound.menuConfirm();
     return new SetupScreen(this.services);
   }
 
   draw(ctx: Ctx): void {
-    drawBackdrop(ctx, this.time);
-    if (!artImage('title')) this.drawLineUp(ctx);
-    drawLogo(ctx, 34);
+    clearOverlay(ctx);
+    drawLogo(ctx, 14);
     if (Math.floor(this.time * 2) % 2 === 0) {
-      drawText(ctx, 'PRESS ENTER OR CLICK', VIEW.width / 2, 326, { scale: 2, align: 'center', outline: INK });
+      drawText(ctx, 'PRESS ENTER OR CLICK', VIEW.width / 2, 334, { scale: 2, align: 'center', outline: INK });
     }
-  }
-
-  private drawLineUp(ctx: Ctx): void {
-    ctx.fillStyle = '#4aab42';
-    ctx.fillRect(0, 288, VIEW.width, 72);
-    ctx.fillStyle = '#3f9b3a';
-    ctx.fillRect(0, 288, VIEW.width, 5);
-    TEAMS.flatMap((team) => team.squad.map((character) => ({ team, character }))).forEach(({ team, character }, index) => {
-      const isFront = index % 2 === 0;
-      drawCharacter(ctx, character, team, {
-        x: 34 + index * 52, footY: isFront ? 312 : 298, scale: isFront ? 2 : 1.75, frame: walkFrame(this.time + index * 0.13),
-      });
-    });
   }
 }
 
@@ -135,8 +126,8 @@ export class SetupScreen implements Screen {
     const [home, away] = [homeTeam(this.choices), awayTeam(this.choices)];
     drawText(ctx, home.name, 158, 8, { scale: 2, align: 'center', outline: INK });
     drawText(ctx, away.name, 482, 8, { scale: 2, align: 'center', outline: INK });
-    home.squad.forEach((character, index) => drawCharacterCard(ctx, character, home, { x: 10 + index * 99, y: 28, frame: walkFrame(this.time) }));
-    away.squad.forEach((character, index) => drawCharacterCard(ctx, character, away, { x: 338 + index * 99, y: 28, frame: walkFrame(this.time) }));
+    home.squad.forEach((character, index) => drawCharacterCard(ctx, this.services.portraits, { character, team: home, x: 10 + index * 99, y: 28 }));
+    away.squad.forEach((character, index) => drawCharacterCard(ctx, this.services.portraits, { character, team: away, x: 338 + index * 99, y: 28 }));
   }
 
   private drawRow(ctx: Ctx, { key, label, index }: { key: RowKey; label: string; index: number }): void {
@@ -173,7 +164,7 @@ export class SetupScreen implements Screen {
 
 export class MatchScreen implements Screen {
   private readonly match: Match;
-  private readonly view: MatchView;
+  private readonly scene: MatchScene;
   private readonly effects = new Effects();
   private readonly services: Services;
   private readonly choices: Choices;
@@ -184,17 +175,23 @@ export class MatchScreen implements Screen {
     this.services = services;
     this.choices = choices;
     this.match = createMatch(toMatchSetup(choices, Date.now()));
-    this.view = new MatchView(homeTeam(choices).kit.shirt, awayTeam(choices).kit.shirt);
+    this.scene = new MatchScene(services.stage, this.match);
     services.sound.stopMusic();
   }
 
   update(seconds: number, menu: MenuInput, _click: Point | undefined): Screen {
-    if (this.isPaused && menu.back) return new SetupScreen(this.services);
+    if (this.isPaused && menu.back) return this.leaveFor(new SetupScreen(this.services));
     if (menu.pause) this.isPaused = !this.isPaused;
     if (this.isPaused) return this;
     this.play(Math.min(seconds, SLOWEST_FRAME));
-    if (this.match.phase === 'over' && this.match.phaseTime <= 0) return new ResultScreen(this.services, this.choices, this.match);
-    return this;
+    this.services.stage.render(seconds);
+    const isFinished = this.match.phase === 'over' && this.match.phaseTime <= 0;
+    return isFinished ? this.leaveFor(new ResultScreen(this.services, this.choices, this.match)) : this;
+  }
+
+  private leaveFor(next: Screen): Screen {
+    this.scene.dispose();
+    return next;
   }
 
   private play(seconds: number): void {
@@ -208,13 +205,15 @@ export class MatchScreen implements Screen {
       this.unspentTime -= STEP;
       stepMatch(this.match, this.services.input.readPads(this.match.controllers.length));
       this.effects.react(this.match);
+      this.scene.noticeKicks(this.match);
       this.services.sound.react(this.match);
     }
-    this.view.update(this.match, seconds);
+    this.scene.update(this.match, this.effects, seconds);
   }
 
   draw(ctx: Ctx): void {
-    this.view.draw(ctx, this.match, this.effects);
+    clearOverlay(ctx);
+    drawMatchOverlay(ctx, this.match, this.effects, this.services.stage.project);
     if (this.isPaused) drawPauseMenu(ctx);
   }
 }
@@ -262,12 +261,12 @@ export class ResultScreen implements Screen {
   draw(ctx: Ctx): void {
     const { home, away } = this.match.teams;
     const winner = home.stats.goals > away.stats.goals ? home : away;
-    drawBackdrop(ctx, this.time);
+    drawSunburst(ctx, this.time, ['#ff9a1f', '#f0761a']);
     drawText(ctx, `${winner.team.name} WIN!`, VIEW.width / 2, 22, { scale: 4, align: 'center', color: '#ffe14a', outline: INK });
     drawText(ctx, `${home.stats.goals} - ${away.stats.goals}`, VIEW.width / 2, 66, { scale: 6, align: 'center', outline: INK });
     winner.team.squad.forEach((character, index) => {
       const bounce = Math.abs(Math.sin(this.time * 6 + index)) * 12;
-      drawCharacter(ctx, character, winner.team, { x: 220 + index * 100, footY: 246 - bounce, scale: 2, frame: walkFrame(this.time) });
+      ctx.drawImage(this.services.portraits.of(character, winner.team.kit, 'full'), 165 + index * 100, 116 - bounce, 110, 144);
     });
     this.drawStats(ctx, home, away);
     drawText(ctx, 'ENTER = REMATCH    ESC = CHANGE TEAMS', VIEW.width / 2, 342, { align: 'center', outline: INK });

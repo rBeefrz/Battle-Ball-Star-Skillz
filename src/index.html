@@ -3,16 +3,22 @@
 <head>
 <meta charset="utf-8">
 <title>Battle Ball: Star Skillz</title>
-<meta name="description" content="Battle Ball: Star Skillz is a pixel-art arcade football (soccer) game for one or two players. Three-a-side teams plus keepers play in a walled cage with big hits, bendable shots, power-up items and special star shots. Played with a keyboard or gamepad; also called a 3-on-3 retro sports game.">
+<meta name="description" content="Battle Ball: Star Skillz is a 3D arcade football (soccer) game for one or two players. Three-a-side teams plus keepers play in a walled garden with big hits, bendable shots, power-up items and special star shots. Played with a keyboard or gamepad; also called a 3-on-3 retro sports game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   html, body { margin: 0; height: 100%; background: #180e26; overflow: hidden; }
   body { display: grid; place-items: center; }
-  canvas { display: block; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; image-rendering: pixelated; touch-action: manipulation; }
+  main { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; }
+  canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: manipulation; }
+  #notice { position: absolute; inset: 40% 10% auto; margin: 0; color: #fff; font: 20px/1.5 system-ui, sans-serif; text-align: center; }
 </style>
 </head>
 <body>
+<main>
+<p id="notice" role="status"></p>
+<canvas id="stage" aria-hidden="true"></canvas>
 <canvas id="game" aria-label="Battle Ball: Star Skillz, an arcade football game played with keyboard or gamepad"></canvas>
+</main>
 <script type="module">/*GAME*/</script>
 </body>
 </html>

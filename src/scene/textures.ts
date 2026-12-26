@@ -1,0 +1,199 @@
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
+import { Random } from '../core/random.ts';
+import type { Kit, ShirtPattern } from '../data/teams.ts';
+import { type Ctx, shade } from '../render/canvas.ts';
+import { GOAL, PITCH } from '../sim/tuning.ts';
+
+type Painter = (ctx: Ctx) => void;
+
+function paint(width: number, height: number, painter: Painter): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  painter(canvas.getContext('2d')!);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+function speckle(ctx: Ctx, count: number, colors: readonly string[], size: number): void {
+  const random = new Random(count);
+  const { width, height } = ctx.canvas;
+  for (let index = 0; index < count; index += 1) {
+    ctx.fillStyle = random.pick(colors);
+    ctx.fillRect(random.between(0, width), random.between(0, height), random.between(1, size), random.between(1, size));
+  }
+}
+
+export function brickTexture(repeatX: number, repeatY: number): CanvasTexture {
+  const texture = paint(512, 256, (ctx) => {
+    const random = new Random(12);
+    ctx.fillStyle = '#a99a8a';
+    ctx.fillRect(0, 0, 512, 256);
+    const [brickWidth, brickHeight] = [64, 32];
+    for (let row = 0; row < 8; row += 1) {
+      for (let column = -1; column < 8; column += 1) {
+        const x = column * brickWidth + (row % 2) * (brickWidth / 2);
+        ctx.fillStyle = shade('#a34a35', random.between(0.78, 1.18));
+        ctx.fillRect(x + 2, row * brickHeight + 2, brickWidth - 4, brickHeight - 4);
+        ctx.fillStyle = 'rgba(255,255,255,0.09)';
+        ctx.fillRect(x + 2, row * brickHeight + 2, brickWidth - 4, 3);
+      }
+    }
+    speckle(ctx, 1500, ['rgba(60,20,15,0.25)', 'rgba(255,220,190,0.14)'], 4);
+  });
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  texture.repeat.set(repeatX, repeatY);
+  return texture;
+}
+
+export function pavingTexture(repeatX: number, repeatY: number): CanvasTexture {
+  const texture = paint(256, 256, (ctx) => {
+    const random = new Random(3);
+    ctx.fillStyle = '#6f6a60';
+    ctx.fillRect(0, 0, 256, 256);
+    for (const [x, y] of [[0, 0], [128, 0], [0, 128], [128, 128]] as const) {
+      ctx.fillStyle = shade('#b5ac9b', random.between(0.9, 1.08));
+      ctx.fillRect(x + 3, y + 3, 122, 122);
+    }
+    speckle(ctx, 900, ['rgba(70,60,50,0.2)', 'rgba(255,255,255,0.16)'], 5);
+  });
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  texture.repeat.set(repeatX, repeatY);
+  return texture;
+}
+
+const LAWN_SCALE = 2.2;
+
+/** The whole pitch in one picture: mown stripes, worn patches, wobbly lines and the star. */
+export function lawnTexture(): CanvasTexture {
+  const width = PITCH.halfLength * 2 * LAWN_SCALE;
+  const height = PITCH.halfWidth * 2 * LAWN_SCALE;
+  return paint(width, height, (ctx) => {
+    ctx.save();
+    ctx.scale(LAWN_SCALE, LAWN_SCALE);
+    ctx.translate(PITCH.halfLength, PITCH.halfWidth);
+    mowStripes(ctx);
+    wearOutPatches(ctx);
+    ctx.restore();
+    speckle(ctx, 26000, ['rgba(28,56,22,0.3)', 'rgba(176,196,104,0.2)', 'rgba(66,98,40,0.3)'], 5);
+    ctx.save();
+    ctx.scale(LAWN_SCALE, LAWN_SCALE);
+    ctx.translate(PITCH.halfLength, PITCH.halfWidth);
+    paintStar(ctx);
+    paintLines(ctx);
+    ctx.restore();
+  });
+}
+
+function mowStripes(ctx: Ctx): void {
+  const stripes = 14;
+  const stripe = (PITCH.halfLength * 2) / stripes;
+  for (let index = 0; index < stripes; index += 1) {
+    ctx.fillStyle = index % 2 ? '#4f7f35' : '#5f9141';
+    ctx.fillRect(-PITCH.halfLength + index * stripe, -PITCH.halfWidth, stripe + 1, PITCH.halfWidth * 2);
+  }
+}
+
+function wearOutPatches(ctx: Ctx): void {
+  const random = new Random(8);
+  const patches = [[-PITCH.halfLength + 40, 0, 62], [PITCH.halfLength - 40, 0, 62], [0, 30, 44], [-190, -120, 30], [230, 110, 34]] as const;
+  for (const [x, y, size] of patches) {
+    for (let blob = 0; blob < 46; blob += 1) {
+      const blobX = x + random.between(-size, size) * random.next();
+      const blobY = y + random.between(-size, size) * random.next();
+      const radius = random.between(5, size * 0.42);
+      const fade = ctx.createRadialGradient(blobX, blobY, 0, blobX, blobY, radius);
+      fade.addColorStop(0, 'rgba(112,82,50,0.3)');
+      fade.addColorStop(1, 'rgba(112,82,50,0)');
+      ctx.fillStyle = fade;
+      ctx.fillRect(blobX - radius, blobY - radius, radius * 2, radius * 2);
+    }
+  }
+}
+
+function paintStar(ctx: Ctx): void {
+  ctx.beginPath();
+  for (let point = 0; point < 10; point += 1) {
+    const reach = point % 2 ? 23 : 54;
+    const angle = -Math.PI / 2 + (point * Math.PI) / 5;
+    ctx.lineTo(Math.cos(angle) * reach, Math.sin(angle) * reach);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(242,190,58,0.88)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(206,48,46,0.9)';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(0, 0, 64, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+function paintLines(ctx: Ctx): void {
+  const { halfLength, halfWidth } = PITCH;
+  ctx.strokeStyle = 'rgba(250,250,240,0.88)';
+  ctx.lineWidth = 4;
+  ctx.lineJoin = 'round';
+  wobblyLine(ctx, [[-halfLength + 5, -halfWidth + 5], [halfLength - 5, -halfWidth + 5], [halfLength - 5, halfWidth - 5], [-halfLength + 5, halfWidth - 5], [-halfLength + 5, -halfWidth + 5]]);
+  wobblyLine(ctx, [[0, -halfWidth + 5], [0, -64]]);
+  wobblyLine(ctx, [[0, 64], [0, halfWidth - 5]]);
+  for (const side of [-1, 1]) {
+    const line = side * (halfLength - 5);
+    const depth = side * (halfLength - 100);
+    const reach = GOAL.halfMouth + 34;
+    wobblyLine(ctx, [[line, -reach], [depth, -reach], [depth, reach], [line, reach]]);
+  }
+}
+
+function wobblyLine(ctx: Ctx, points: readonly (readonly [number, number])[]): void {
+  const random = new Random(points.length * 31);
+  ctx.beginPath();
+  points.forEach(([x, y], index) => {
+    const from = points[index - 1];
+    if (!from) return ctx.moveTo(x, y);
+    const steps = Math.ceil(Math.hypot(x - from[0], y - from[1]) / 24);
+    for (let step = 1; step <= steps; step += 1) {
+      const wobble = step === steps ? 0 : random.between(-1.3, 1.3);
+      ctx.lineTo(from[0] + ((x - from[0]) * step) / steps + wobble, from[1] + ((y - from[1]) * step) / steps + wobble);
+    }
+  });
+  ctx.stroke();
+}
+
+const SHIRT_WIDTH = 512;
+const SHIRT_HEIGHT = 256;
+
+/** Wraps right round the torso; the middle of the picture is the player's chest. */
+const SHIRT_PAINTERS: Record<ShirtPattern, Painter> = {
+  stripe: (ctx) => ctx.fillRect(0, 96, SHIRT_WIDTH, 44),
+  hoops: (ctx) => { ctx.fillRect(0, 92, SHIRT_WIDTH, 18); ctx.fillRect(0, 126, SHIRT_WIDTH, 18); },
+  sash: (ctx) => {
+    ctx.beginPath();
+    for (const [x, y] of [[148, 256], [212, 256], [372, 22], [316, 22]] as const) ctx.lineTo(x, y);
+    ctx.fill();
+  },
+};
+
+export const shirtTexture = (kit: Kit): CanvasTexture => paint(SHIRT_WIDTH, SHIRT_HEIGHT, (ctx) => {
+  ctx.fillStyle = kit.shirt;
+  ctx.fillRect(0, 0, SHIRT_WIDTH, SHIRT_HEIGHT);
+  ctx.fillStyle = kit.trim;
+  SHIRT_PAINTERS[kit.pattern ?? 'stripe'](ctx);
+});
+
+export const ballTexture = (): CanvasTexture => paint(256, 128, (ctx) => {
+  ctx.fillStyle = '#fbfbf7';
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.fillStyle = '#20202a';
+  const spots = [[0, 64], [51, 40], [102, 64], [153, 40], [204, 64], [256, 64], [25, 92], [128, 96], [230, 92], [76, 14], [179, 14]] as const;
+  for (const [x, y] of spots) {
+    ctx.beginPath();
+    for (let corner = 0; corner < 5; corner += 1) {
+      ctx.lineTo(x + Math.cos((corner * Math.PI * 2) / 5) * 13, y + Math.sin((corner * Math.PI * 2) / 5) * 13);
+    }
+    ctx.fill();
+  }
+});

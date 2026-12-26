@@ -4,32 +4,33 @@ import { ITEM_INFO } from '../sim/items.ts';
 import { playerById } from '../sim/queries.ts';
 import type { EventKind, Match, MatchEvent } from '../sim/types.ts';
 import { type Ctx, VIEW } from './canvas.ts';
+import type { Projector } from '../scene/coordinates.ts';
 import { drawText } from './pixelFont.ts';
 
-interface Particle {
+export interface Particle {
   x: number; y: number; height: number;
   velocityX: number; velocityY: number; climb: number;
   gravity: number; life: number; size: number; color: string;
 }
-interface FloatingText { text: string; x: number; y: number; life: number; color: string }
+interface FloatingText { text: string; x: number; y: number; height: number; life: number; color: string }
 interface Banner { text: string; subtitle: string; color: string; life: number; middle: number }
-interface Ring { x: number; y: number; radius: number; life: number; color: string }
+export interface Ring { x: number; y: number; radius: number; life: number; color: string }
 interface Burst { at: Vec; colors: readonly string[]; count: number; speed: number; life?: number; size?: number }
 
 const CONFETTI = ['#ffe14a', '#ff4f6d', '#4fc3ff', '#5fe37a', '#ffffff', '#b06bff'];
 const FIRE = ['#ffe14a', '#ff9a1f', '#ff4632'];
-const MAX_PARTICLES = 700;
+export const MAX_PARTICLES = 700;
 const BANNER_CENTER = 150;
-/** Star shots announce themselves low down so that the shot stays visible. */
+/** Star shots and goals are announced low down so that the action stays visible. */
 const BANNER_LOW = 306;
 
 export class Effects {
   shake = 0;
   /** Real-time seconds for which the action is frozen, to sell big impacts. */
   hitStop = 0;
-  private particles: Particle[] = [];
+  particles: Particle[] = [];
+  rings: Ring[] = [];
   private texts: FloatingText[] = [];
-  private rings: Ring[] = [];
   private banner: Banner | undefined;
 
   react(match: Match): void {
@@ -61,7 +62,7 @@ export class Effects {
     goal: (event, match) => {
       const scorer = event.playerId === undefined ? undefined : playerById(match, event.playerId);
       const byline = !scorer ? '' : scorer.side === event.side ? scorer.character.name : `OWN GOAL - ${scorer.character.name}`;
-      this.banner = { text: 'GOAL!', subtitle: byline, color: match.teams[event.side ?? 'home'].team.kit.shirt, life: 2.6, middle: BANNER_CENTER };
+      this.banner = { text: 'GOAL!', subtitle: byline, color: match.teams[event.side ?? 'home'].team.kit.shirt, life: 2.6, middle: BANNER_LOW };
       this.burst({ at: event.at, colors: CONFETTI, count: 130, speed: 330, life: 2.2, size: 3 });
       this.impact(12, 0.18);
     },
@@ -91,7 +92,7 @@ export class Effects {
   }
 
   private addText(text: string, at: Vec, color: string): void {
-    this.texts.push({ text, x: at.x, y: at.y - 46, life: 0.9, color });
+    this.texts.push({ text, x: at.x, y: at.y, height: 62, life: 0.9, color });
   }
 
   burst({ at, colors, count, speed, life = 0.6, size = 2 }: Burst): void {
@@ -109,7 +110,7 @@ export class Effects {
   private addBallTrail({ ball }: Match): void {
     const wouldRevealTrick = ball.effect === 'phantom' || ball.effect === 'splitter';
     if (!ball.isShot || wouldRevealTrick) return;
-    const colors = ball.effect === 'none' ? ['rgba(255,255,255,0.6)'] : ball.effect === 'zigzag' ? ['#fff7a8', '#7fe0ff'] : FIRE;
+    const colors = ball.effect === 'none' ? ['#ffffff'] : ball.effect === 'zigzag' ? ['#fff7a8', '#7fe0ff'] : FIRE;
     for (let index = 0; index < (ball.effect === 'none' ? 1 : 4); index += 1) {
       this.particles.push({
         x: ball.position.x + (Math.random() - 0.5) * 6, y: ball.position.y + (Math.random() - 0.5) * 6, height: ball.height + 4,
@@ -129,26 +130,18 @@ export class Effects {
       particle.height = Math.max(0, particle.height + particle.climb * seconds);
     }
     for (const ring of this.rings) { ring.life -= seconds; ring.radius += 290 * seconds; }
-    for (const text of this.texts) { text.life -= seconds; text.y -= 26 * seconds; }
+    for (const text of this.texts) { text.life -= seconds; text.height += 30 * seconds; }
     this.particles = this.particles.filter(({ life }) => life > 0);
     this.rings = this.rings.filter(({ life }) => life > 0);
     this.texts = this.texts.filter(({ life }) => life > 0);
     if (this.banner && (this.banner.life -= seconds) <= 0) this.banner = undefined;
   }
 
-  drawInWorld(ctx: Ctx): void {
-    for (const ring of this.rings) {
-      ctx.strokeStyle = ring.color;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.ellipse(ring.x, ring.y, ring.radius, ring.radius * 0.7, 0, 0, Math.PI * 2);
-      ctx.stroke();
+  drawTexts(ctx: Ctx, project: Projector): void {
+    for (const { text, x, y, height, color } of this.texts) {
+      const at = project({ x, y }, height);
+      drawText(ctx, text, at.x, at.y, { color, outline: '#180e26', align: 'center', scale: 2 });
     }
-    for (const particle of this.particles) {
-      ctx.fillStyle = particle.color;
-      ctx.fillRect(Math.round(particle.x), Math.round(particle.y - particle.height), particle.size, particle.size);
-    }
-    for (const { text, x, y, color } of this.texts) drawText(ctx, text, x, y, { color, outline: '#180e26', align: 'center' });
   }
 
   drawBanner(ctx: Ctx): void {

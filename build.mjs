@@ -29,7 +29,7 @@ async function toDataUrl(file) {
 /** Bundles the whole game into one self-contained HTML page. */
 async function buildPage() {
   const result = await build({
-    entryPoints: ['src/main.ts'], bundle: true, format: 'esm', target: 'es2022', write: false, plugins: [artPlugin],
+    entryPoints: ['src/main.ts'], bundle: true, minify: true, format: 'esm', target: 'es2022', write: false, plugins: [artPlugin],
   });
   const script = result.outputFiles[0].text.replaceAll('</script', '<\\/script');
   const shell = await readFile('src/index.html', 'utf8');

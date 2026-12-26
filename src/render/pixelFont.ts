@@ -37,7 +37,9 @@ export function drawText(ctx: CanvasRenderingContext2D, text: string, x: number,
     if (stamps.size > 600) stamps.clear();
     stamps.set(key, stamp);
   }
+  ctx.imageSmoothingEnabled = false;
   ctx.drawImage(stamp, Math.round(x - textWidth(text, scale) * ALIGN_FACTOR[align]) - scale, Math.round(y) - scale);
+  ctx.imageSmoothingEnabled = true;
 }
 
 function renderStamp(text: string, { color, outline, scale }: { color: string; outline: string; scale: number }): HTMLCanvasElement {
