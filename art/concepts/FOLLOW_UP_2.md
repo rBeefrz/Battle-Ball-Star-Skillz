@@ -4,7 +4,7 @@ Do this after Follow-up 1 is approved. It adds two teams of three to the charact
 
 - All six are **invented adult cartoon characters**. Follow the written descriptions only.
 - Do not open, upload or use anything in `art/inspiration/`. Do not try to match any real person.
-- **The line-up in section 1 is being revised in `FOLLOW_UP_3.md`. Go there first.**
+- **The line-up in section 1 has been replaced: see `FOLLOW_UP_4.md` first.**
 - Attach the approved garden line-up as the style reference for the sheets.
 - Make the line-up first, then **stop and show it**. Make the six sheets only once it is approved.
 - Save PNGs at the largest size you can, under the exact names given.
@@ -20,12 +20,12 @@ SCENE: two groups of three, facing the viewer, full bodies visible, standing on 
 
 LEFT GROUP, all in a berry pink football shirt with two thin cream hoops across the chest, dark plum shorts, cream socks:
 - The joker. Lean man in his thirties, light skin, short tousled mid-brown hair, short neat dark brown beard, battered toy gold crown worn slightly crooked, dry deadpan half-smile.
-- The engine. Solid, athletic man in his thirties, light skin with a warm tone, short dark brown hair pushed up at the front, light stubble, big friendly grin.
+- The engine. Solid, athletic man in his thirties, light skin, the same tone on face, arms and legs, flat stomach, relaxed friendly eyebrows, short dark brown hair pushed up at the front, light stubble, big friendly grin.
 - The speedster. Very short, wiry young man, fair skin with rosy cheeks, very short cropped pale blond hair, bright yellow boots, beaming and full of energy.
 
 RIGHT GROUP, all in a deep teal football shirt with one broad white diagonal sash, navy shorts, white socks:
 - The tower. Extremely tall, slim man in his twenties, by far the longest legs in the game, light skin, short mid-brown hair swept up and to one side, light stubble, relaxed open smile.
-- The old fox. Fit older man in his sixties, light, slightly ruddy skin with laughter lines, short grey hair, clean-shaven, faded green bucket hat pushed back so the hair shows, huge twinkly grin.
+- The old fox. Slim, fit older man in his sixties, fair, pale pinkish skin, the same tone on face, arms and legs, with laughter lines, short grey hair, clean-shaven, faded green bucket hat pushed back so the hair shows, huge twinkly grin.
 - The trickster. Short, springy young man, fair skin, short messy sandy blond hair with a fringe, black square-rimmed glasses with clear lenses, purple scarf tied at the neck, wide cheeky grin.
 
 PLAIN KIT: no club badge, no maker's mark, no numbers, plain solid black boots unless stated, with no stripes or symbols.
@@ -61,7 +61,7 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
-CHARACTER: The engine. Solid, athletic man in his thirties, light skin with a warm tone, short dark brown hair pushed up at the front, light stubble, big friendly grin.
+CHARACTER: The engine. Solid, athletic man in his thirties, light skin, the same tone on face, arms and legs, flat stomach, relaxed friendly eyebrows, short dark brown hair pushed up at the front, light stubble, big friendly grin.
 KIT: berry pink football shirt with two thin cream hoops across the chest, dark plum shorts, cream socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
@@ -114,7 +114,7 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
-CHARACTER: The old fox. Fit older man in his sixties, light, slightly ruddy skin with laughter lines, short grey hair, clean-shaven, faded green bucket hat pushed back so the hair shows, huge twinkly grin.
+CHARACTER: The old fox. Slim, fit older man in his sixties, fair, pale pinkish skin, the same tone on face, arms and legs, with laughter lines, short grey hair, clean-shaven, faded green bucket hat pushed back so the hair shows, huge twinkly grin.
 KIT: deep teal football shirt with one broad white diagonal sash, navy shorts, white socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
