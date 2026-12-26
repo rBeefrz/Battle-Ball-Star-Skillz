@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 
 const PORT = Number(process.env.PORT ?? 5173);
 const ART_TYPES = /\.(png|webp|jpe?g)$/;
-const NOT_IN_GAME = /^(source|concepts)\//;
+const NOT_IN_GAME = /^(source|concepts|inspiration)\//;
 
 /** Exposes every picture in /art as a data URL, keyed by its path without the extension. */
 const artPlugin = {

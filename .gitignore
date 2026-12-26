@@ -5,4 +5,7 @@ dist/
 
 # Raw Mixamo downloads: licence for public redistribution not confirmed, so only baked sprites get committed
 art/source/
+
+# Private reference photos: never commit or publish
+art/inspiration/
 *.fbx
