@@ -203,9 +203,8 @@ const COVERED_FROM: Partial<Record<Accessory, number>> = { bucketHat: 0.3, crown
 const ACCESSORIES: Record<Accessory, () => Parts> = {
   crown, bucketHat, glasses,
   scarf: () => [
-    part(new TorusGeometry(6.6, 2.4, 10, 26), '#7a3fae', { at: [0, -12, 0.2], turn: [Math.PI / 2 + 0.1, 0, 0] }),
-    part(new TorusGeometry(7.6, 2.3, 10, 26), '#6b3399', { at: [0, -14, 0.8], turn: [Math.PI / 2 + 0.24, 0.06, 0] }),
-    part(new TorusGeometry(7.2, 2.1, 10, 26), '#7538a6', { at: [0, -15.8, 1.7], turn: [Math.PI / 2 + 0.4, -0.08, 0] }),
+    part(new TorusGeometry(5, 1.6, 10, 26), '#7a3fae', { at: [0, -12.2, 0.2], turn: [Math.PI / 2 + 0.1, 0, 0] }),
+    part(new TorusGeometry(5.6, 1.5, 10, 26), '#6b3399', { at: [0, -13.7, 0.7], turn: [Math.PI / 2 + 0.24, 0.06, 0] }),
   ],
 };
 
