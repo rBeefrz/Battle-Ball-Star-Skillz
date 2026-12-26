@@ -21,6 +21,7 @@ The match, now drawn in real-time 3D.
 - Big, bounding strides, with a different amount of bounce for each player
 - Creased cotton shirts with stitching, blotchy skin, ribbed socks and strands in the hair, instead of one glossy plastic
 - Faces that react: gritted teeth, grins, long faces and crossed-out eyes; and a number on every back
+- In two-player games the camera pulls back to keep both people in the picture
 - A lower wall on the near side, so it no longer hides legs or the ball
 
 | | |

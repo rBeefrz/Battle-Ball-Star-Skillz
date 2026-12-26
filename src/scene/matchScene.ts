@@ -2,7 +2,7 @@ import {
   AdditiveBlending, BoxGeometry, CanvasTexture, CircleGeometry, Color, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, Quaternion, RingGeometry, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector3,
 } from 'three';
-import { clamp, distance, magnitude, subtract, type Vec } from '../core/vec.ts';
+import { clamp, magnitude, subtract, type Vec } from '../core/vec.ts';
 import { createLayer } from '../render/canvas.ts';
 import { type Effects, MAX_PARTICLES } from '../render/effects.ts';
 import { drawItemIcon } from '../render/icons.ts';
@@ -11,6 +11,7 @@ import { GOAL, ITEM, PITCH, STAR_SHOT } from '../sim/tuning.ts';
 import type { Crate, EventKind, ItemKind, Match, Player, Stance, TeamSide } from '../sim/types.ts';
 import { Bobblehead } from './bobblehead.ts';
 import { headingOf, toWorld } from './coordinates.ts';
+import { distanceToFit, zoomSpeed } from './framing.ts';
 import type { Action, Fall, Kick } from './action.ts';
 import { animate } from './poser.ts';
 import { SkidMarks } from './skidMarks.ts';
@@ -19,9 +20,7 @@ import { ballTexture, brickTexture, softSpotTexture } from './textures.ts';
 
 export const PAD_COLORS = ['#ffe14a', '#5fe3ff'];
 const BALL_RADIUS = 6;
-const CAMERA = { nearest: 390, furthest: 540, room: 1.15, pitch: 0.56, follow: 5, zoom: 1.6, lead: 0.24, aimHeight: 20 };
-/** The camera keeps this many of the players closest to the ball in the picture. */
-const PLAYERS_IN_SHOT = 4;
+const CAMERA = { pitch: 0.56, follow: 5, lead: 0.24, aimHeight: 20 };
 const WIDEST_GLANCE = 0.95;
 const TURN_SPEED = 14;
 const KICK_EVENTS: Partial<Record<EventKind, Kick>> = { pass: 'pass', shot: 'strike', starShot: 'strike' };
@@ -71,7 +70,7 @@ export class MatchScene {
   private readonly skidMarks = new SkidMarks(this.group);
   private readonly particles: InstancedMesh;
   private readonly focus = new Vector3();
-  private distance = CAMERA.furthest;
+  private distance = 0;
   private time = 0;
 
   constructor(stage: Stage, match: Match) {
@@ -342,19 +341,13 @@ export class MatchScene {
     const target = new Vector3(clamp(ball.position.x + lead, -235, 235), CAMERA.aimHeight, clamp(ball.position.y * 0.75, -110, 105));
     const isFirstFrame = this.time <= seconds;
     this.focus.lerp(target, isFirstFrame ? 1 : 1 - Math.exp(-CAMERA.follow * seconds));
-    const zoom = isFirstFrame ? 1 : 1 - Math.exp(-CAMERA.zoom * seconds);
-    this.distance += (distanceToFit(match) - this.distance) * zoom;
+    const zoom = isFirstFrame ? 1 : 1 - Math.exp(-zoomSpeed(match) * seconds);
+    this.distance += (distanceToFit(match, { x: this.focus.x, y: this.focus.z }) - this.distance) * zoom;
     const jolt = (): number => (Math.random() - 0.5) * shake;
     const at = this.focus.clone().add(new Vector3(jolt(), jolt(), 0));
     const from = at.clone().add(new Vector3(0, Math.sin(CAMERA.pitch) * this.distance, Math.cos(CAMERA.pitch) * this.distance));
     this.stage.look(from, at);
   }
-}
-
-/** Moves in on a scrap and backs off when play is spread out. */
-function distanceToFit({ players, ball }: Match): number {
-  const gaps = players.map(({ position }) => distance(position, ball.position)).sort((a, b) => a - b);
-  return clamp(CAMERA.nearest + (gaps[PLAYERS_IN_SHOT - 1]! - 60) * CAMERA.room, CAMERA.nearest, CAMERA.furthest);
 }
 
 /** Short legs take more steps to cover the same ground. */

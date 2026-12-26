@@ -10,6 +10,8 @@ import { bodyScale, playerById } from '../sim/queries.ts';
 import type { Match, Player } from '../sim/types.ts';
 
 const HEAD_ROOM = 62;
+/** Name tags stop here instead of sliding behind the scoreboard. */
+const BELOW_SCOREBOARD = 49;
 
 /** Scores, name tags and meters, drawn flat on top of the 3D picture. */
 export function drawMatchOverlay(ctx: Ctx, match: Match, effects: Effects, project: Projector): void {
@@ -33,7 +35,7 @@ function drawTag(ctx: Ctx, player: Player, index: number, project: Projector): v
     drawText(ctx, text, clamp(head.x, 24, VIEW.width - 24), clamp(head.y, 54, VIEW.height - 24), { color, align: 'center', size: 13 });
     return;
   }
-  drawText(ctx, label, head.x, head.y - 14, { color, align: 'center' });
+  drawText(ctx, label, head.x, Math.max(head.y - 14, BELOW_SCOREBOARD), { color, align: 'center' });
   const feet = project(player.position, 0);
   drawBar(ctx, { x: feet.x, y: feet.y + 9, width: 30, share: player.energy, color: '#5fe37a' });
 }
