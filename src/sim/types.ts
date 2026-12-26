@@ -16,6 +16,7 @@ export interface PadState {
   turbo: boolean;
   item: boolean;
 }
+export type Control = keyof PadState;
 
 export type Command =
   | { kind: 'none' }

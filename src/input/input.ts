@@ -1,5 +1,5 @@
 import { limitLength, vec } from '../core/vec.ts';
-import type { PadState } from '../sim/types.ts';
+import type { Control, PadState } from '../sim/types.ts';
 
 type Action = 'up' | 'down' | 'left' | 'right' | 'pass' | 'shoot' | 'item' | 'turbo';
 type Keymap = Record<Action, string>;
@@ -10,6 +10,10 @@ const KEYMAPS: readonly [Keymap, Keymap] = [
   { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', pass: 'Comma', shoot: 'Period', item: 'Slash', turbo: 'ShiftRight' },
 ];
 const QWERTY_LABELS: Record<string, string> = { Comma: ',', Period: '.', Slash: '/', ShiftLeft: 'L SHIFT', ShiftRight: 'R SHIFT' };
+/** Xbox and PlayStation names for the same button. */
+export const GAMEPAD_LABELS: Record<Control, string> = {
+  move: 'LEFT STICK', pass: 'A / CROSS', shoot: 'B / CIRCLE', item: 'Y / TRIANGLE', turbo: 'RB / R1',
+};
 const STICK_DEAD_ZONE = 0.25;
 const GAME_KEYS = new Set([...KEYMAPS.flatMap((keymap) => Object.values(keymap)), 'Enter', 'Escape', 'Space']);
 
@@ -19,6 +23,8 @@ export class Input {
   private readonly held = new Set<string>();
   private readonly pressed = new Set<string>();
   private previousGamepadMenu = new Set<string>();
+  /** Which players last used a gamepad rather than the keyboard. */
+  private readonly onGamepad = new Set<number>();
   private layout: Map<string, string> = new Map();
 
   constructor(target: Window) {
@@ -33,6 +39,9 @@ export class Input {
     if (GAME_KEYS.has(event.code)) event.preventDefault();
     if (!event.repeat) this.pressed.add(event.code);
     this.held.add(event.code);
+    KEYMAPS.forEach((keymap, pad) => {
+      if (Object.values(keymap).includes(event.code)) this.onGamepad.delete(pad);
+    });
   }
 
   /** Only some browsers reveal the layout; the others show QWERTY names. */
@@ -45,15 +54,30 @@ export class Input {
     }
   }
 
-  keyLabel(padIndex: 0 | 1, action: Action): string {
-    const code = KEYMAPS[padIndex][action];
+  /** Names the button on whatever this player is holding. */
+  labelOf(pad: number, control: Control): string {
+    return this.onGamepad.has(pad) ? GAMEPAD_LABELS[control] : this.keyboardLabel(pad, control);
+  }
+
+  keyboardLabel(pad: number, control: Control): string {
+    const keymap = KEYMAPS[pad]!;
+    if (control !== 'move') return this.keyName(keymap[control]);
+    if (keymap.up === 'ArrowUp') return 'ARROWS';
+    return [keymap.up, keymap.left, keymap.down, keymap.right].map((code) => this.keyName(code)).join('');
+  }
+
+  private keyName(code: string): string {
     return (QWERTY_LABELS[code]?.length ?? 0) > 1 ? QWERTY_LABELS[code]!
       : (this.layout.get(code) ?? QWERTY_LABELS[code] ?? code.replace('Key', '')).toUpperCase();
   }
 
   /** With one human, both halves of the keyboard and any gamepad steer the same team. */
   readPads(count: number): PadState[] {
-    const pads = [0, 1].map((index) => merge(this.readKeys(KEYMAPS[index as 0 | 1]), readGamepad(index)));
+    const pads = KEYMAPS.map((keymap, index) => {
+      const gamepad = readGamepad(index);
+      if (isInUse(gamepad)) this.onGamepad.add(index);
+      return merge(this.readKeys(keymap), gamepad);
+    });
     return count === 1 ? [merge(pads[0]!, pads[1]!)] : pads.slice(0, count);
   }
 
@@ -120,6 +144,9 @@ function readGamepad(index: number): PadState {
     pass: isDown(0), shoot: isDown(1, 2), item: isDown(3), turbo: isDown(5, 7),
   };
 }
+
+const isInUse = ({ move, pass, shoot, item, turbo }: PadState): boolean =>
+  move.x !== 0 || move.y !== 0 || pass || shoot || item || turbo;
 
 const merge = (first: PadState, second: PadState): PadState => ({
   move: limitLength(vec(first.move.x + second.move.x, first.move.y + second.move.y), 1),

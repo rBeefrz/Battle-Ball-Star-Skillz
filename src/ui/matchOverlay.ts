@@ -2,8 +2,8 @@ import { clamp } from '../core/vec.ts';
 import { type Ctx, VIEW } from '../render/canvas.ts';
 import type { Effects } from '../render/effects.ts';
 import { drawHud } from '../render/hud.ts';
-import { drawText } from '../render/lettering.ts';
-import { drawMeter } from '../render/panels.ts';
+import { drawText, widthOf } from '../render/lettering.ts';
+import { drawMeter, drawPanel } from '../render/panels.ts';
 import type { Projector } from '../scene/coordinates.ts';
 import { PAD_COLORS } from '../scene/matchScene.ts';
 import { bodyScale, playerById } from '../sim/queries.ts';
@@ -21,6 +21,14 @@ export function drawMatchOverlay(ctx: Ctx, match: Match, effects: Effects, proje
   drawHud(ctx, match);
   if (match.phase === 'kickoff') drawCountdown(ctx, match);
   effects.drawBanner(ctx);
+}
+
+const TIP = { size: 9, y: 330, height: 19, padding: 12 };
+
+export function drawTip(ctx: Ctx, tip: string): void {
+  const width = widthOf(tip, TIP.size) + TIP.padding * 2;
+  drawPanel(ctx, { x: (VIEW.width - width) / 2, y: TIP.y, width, height: TIP.height }, '#33234f');
+  drawText(ctx, tip, VIEW.width / 2, TIP.y + (TIP.height - TIP.size) / 2, { size: TIP.size, align: 'center', color: '#ffe14a' });
 }
 
 const tagHeight = (player: Player): number => HEAD_ROOM * (player.character.height ?? 1) ** 0.95 * bodyScale(player);

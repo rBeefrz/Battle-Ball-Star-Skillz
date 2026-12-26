@@ -63,6 +63,15 @@ export interface KeyHint { key: string; label: string }
 
 const HINT = { text: 7.5, keyPadding: 9, labelGap: 5, spacing: 13, keyHeight: 13 };
 
+const KEY_CAP = { text: 9, padding: 14, height: 17 };
+
+/** One key or button, centred on `x`, with the top of its lettering at `y`. */
+export function drawKey(ctx: Ctx, label: string, { x, y }: { x: number; y: number }): void {
+  const width = widthOf(label, KEY_CAP.text) + KEY_CAP.padding;
+  drawPanel(ctx, { x: x - width / 2, y: y - (KEY_CAP.height - KEY_CAP.text) / 2, width, height: KEY_CAP.height }, '#5a4687');
+  drawText(ctx, label, x, y, { size: KEY_CAP.text, align: 'center' });
+}
+
 /** A centred row of keyboard keys, each followed by what it does. */
 export function drawKeyHints(ctx: Ctx, title: string, hints: readonly KeyHint[], y: number): void {
   const keyWidth = ({ key }: KeyHint): number => widthOf(key, HINT.text) + HINT.keyPadding;

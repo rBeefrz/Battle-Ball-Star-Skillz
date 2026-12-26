@@ -26,7 +26,8 @@ npm run release  # the same page, saved in release/ for publishing
 | Use item | H | `/` / `!` | Y / Triangle |
 | Turbo | Left Shift | Right Shift | RB or RT / R1 or R2 |
 
-With one player, both key sets work. `Esc` pauses and lists every item and star shot. `M` mutes.
+With one player, both key sets work. `Esc` pauses. **How to play**, in the team select and pause menus, explains the controls,
+moves, items and star shots, and short tips appear the first time each one is useful. `M` mutes.
 
 - **Going in goal:** there is no fixed keeper. The first player into their own box puts on the gloves and keeps them until they leave it. While you are in goal, the hit button dives. You can hold the ball for four seconds.
 - **Tackling:** the hit button is a quick shoulder barge. Hold turbo as you press it for a slide tackle: it goes much further and hits harder, but a miss leaves you on the grass.

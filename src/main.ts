@@ -5,7 +5,8 @@ import { loadLettering } from './render/lettering.ts';
 import { OVERLAY_SHARPNESS, VIEW } from './render/canvas.ts';
 import { Portraits } from './scene/portraits.ts';
 import { Stage } from './scene/stage.ts';
-import { type Point, type Screen, TitleScreen } from './ui/screens.ts';
+import type { Point, Screen } from './ui/screen.ts';
+import { TitleScreen } from './ui/screens.ts';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 canvas.width = VIEW.width * OVERLAY_SHARPNESS;
