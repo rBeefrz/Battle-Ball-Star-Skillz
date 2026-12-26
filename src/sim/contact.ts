@@ -1,0 +1,106 @@
+import { add, directionTo, distance, magnitude, normalize, scale, type Vec } from '../core/vec.ts';
+import { releaseBall, takeBall } from './possession.ts';
+import { addStarPower, ballOwner, bodyScale, emit, hasBall, isOnFeet, opponents } from './queries.ts';
+import type { Match, Player } from './types.ts';
+import { BALL, HIT, ITEM, RUN, STEP } from './tuning.ts';
+
+interface Knock { push: Vec; stun: number }
+
+export function knockDown(match: Match, victim: Player, { push, stun }: Knock): void {
+  if (victim.titanTime > 0 || victim.protection > 0) return;
+  const direction = normalize(push);
+  if (hasBall(match, victim)) popBallLoose(match, victim, direction);
+  victim.stance = 'down';
+  victim.stanceTime = stun;
+  victim.protection = stun + HIT.getUpProtection;
+  victim.velocity = scale(direction, HIT.knockback);
+  victim.charge = 0;
+  victim.brain.windup = 0;
+}
+
+function popBallLoose(match: Match, victim: Player, direction: Vec): void {
+  const stray = { x: match.random.between(-60, 60), y: match.random.between(-60, 60) };
+  releaseBall(match, victim, { velocity: add(scale(direction, HIT.ballPopSpeed), stray), climb: HIT.ballPopClimb });
+}
+
+export function startHit(match: Match, player: Player): void {
+  if (!isOnFeet(player)) return;
+  player.stance = 'lunge';
+  player.stanceTime = HIT.duration;
+  player.velocity = scale(player.facing, HIT.speed + (player.isSprinting ? HIT.sprintBonus : 0));
+  emit(match, { kind: 'whiff', at: player.position, side: player.side });
+}
+
+export function resolveContacts(match: Match): void {
+  const outfield = match.players.filter((player) => !player.isKeeper);
+  outfield.filter((player) => player.stance === 'lunge').forEach((hitter) => landHit(match, hitter));
+  outfield.filter((player) => player.titanTime > 0 && isOnFeet(player)).forEach((titan) => trample(match, titan));
+  pokeForBall(match);
+  separateBodies(match.players);
+}
+
+function landHit(match: Match, hitter: Player): void {
+  const victim = opponents(match, hitter).find((player) =>
+    player.stance !== 'down' && player.protection <= 0 &&
+    distance(player.position, hitter.position) < HIT.reach * bodyScale(hitter));
+  if (!victim) return;
+  if (victim.titanTime > 0) {
+    knockDown(match, hitter, { push: directionTo(victim.position, hitter.position), stun: HIT.baseStun });
+    return;
+  }
+  flatten(match, hitter, victim);
+  hitter.stance = 'recover';
+  hitter.stanceTime = HIT.recovery / 2;
+  hitter.velocity = scale(hitter.velocity, 0.3);
+}
+
+function trample(match: Match, titan: Player): void {
+  opponents(match, titan)
+    .filter((player) => player.stance !== 'down' && player.protection <= 0 && player.titanTime <= 0)
+    .filter((player) => distance(player.position, titan.position) < ITEM.titanTrampleReach)
+    .forEach((victim) => flatten(match, titan, victim));
+}
+
+function flatten(match: Match, hitter: Player, victim: Player): void {
+  const { power } = hitter.character;
+  knockDown(match, victim, {
+    push: directionTo(hitter.position, victim.position),
+    stun: HIT.baseStun + power * HIT.stunPerPower,
+  });
+  match.teams[hitter.side].stats.hits += 1;
+  addStarPower(match, hitter.side, 'hit');
+  emit(match, { kind: 'hit', at: victim.position, side: hitter.side, strength: power / 5 });
+}
+
+/** Opponents who simply run into the ball have a small chance of nicking it. */
+function pokeForBall(match: Match): void {
+  const owner = ballOwner(match);
+  if (!owner || owner.isKeeper || owner.titanTime > 0) return;
+  const poacher = opponents(match, owner).find((player) =>
+    isOnFeet(player) && player.touchCooldown <= 0 &&
+    distance(player.position, match.ball.position) < BALL.pokeRadius);
+  if (!poacher || !match.random.chance(BALL.pokeChancePerSecond * STEP)) return;
+  owner.touchCooldown = BALL.kickerCooldown * 2;
+  owner.charge = 0;
+  takeBall(match, poacher);
+}
+
+function separateBodies(players: readonly Player[]): void {
+  const upright = players.filter((player) => player.stance !== 'down');
+  upright.forEach((first, index) => {
+    for (const second of upright.slice(index + 1)) pushApart(first, second);
+  });
+}
+
+function pushApart(first: Player, second: Player): void {
+  const gap = distance(first.position, second.position);
+  const overlap = RUN.bodyRadius * (bodyScale(first) + bodyScale(second)) - gap;
+  if (overlap <= 0) return;
+  const away = gap === 0 ? { x: 0, y: 1 } : directionTo(first.position, second.position);
+  const keeperHolds = first.isKeeper || second.isKeeper;
+  const firstShare = first.isKeeper ? 0 : keeperHolds ? 1 : 0.5;
+  first.position = add(first.position, scale(away, -overlap * firstShare));
+  second.position = add(second.position, scale(away, overlap * (1 - firstShare)));
+}
+
+export const isMoving = (player: Player): boolean => magnitude(player.velocity) > 12;

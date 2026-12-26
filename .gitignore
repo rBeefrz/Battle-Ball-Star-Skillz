@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env*
+.playwright-mcp/
+
+# Raw Mixamo downloads: licence for public redistribution not confirmed, so only baked sprites get committed
+art/source/
+*.fbx

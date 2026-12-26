@@ -1,0 +1,203 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { passTo, shoot } from '../src/sim/kicking.ts';
+import { knockDown, startHit } from '../src/sim/contact.ts';
+import { ITEM_KINDS, useItem } from '../src/sim/items.ts';
+import { stepMatch } from '../src/sim/match.ts';
+import { takeBall } from '../src/sim/possession.ts';
+import { keeperOf } from '../src/sim/queries.ts';
+import { GOAL, PITCH } from '../src/sim/tuning.ts';
+import type { Match, Player } from '../src/sim/types.ts';
+import { newMatch, pad, run, runUntil, stagedMatch } from './helpers.ts';
+
+const HOME_STRIKER = 0;
+const HOME_WINGER = 1;
+const AWAY_STRIKER = 4;
+
+function place(match: Match, id: number, x: number, y: number): Player {
+  const player = match.players[id]!;
+  player.position = { x, y };
+  player.stance = 'active';
+  player.stanceTime = 0;
+  return player;
+}
+
+function removeKeeper(match: Match): void {
+  const keeper = keeperOf(match, 'away');
+  keeper.stance = 'frozen';
+  keeper.stanceTime = Infinity;
+  keeper.position = { x: 400, y: 190 };
+}
+
+describe('match flow', () => {
+  test('the same seed replays the same match', () => {
+    const [first, second] = [newMatch({ seed: 7 }), newMatch({ seed: 7 })];
+    run(first, 40);
+    run(second, 40);
+    assert.deepEqual(first.players, second.players);
+    assert.deepEqual(first.ball, second.ball);
+  });
+
+  test('reaching the goal target ends the match', () => {
+    const match = newMatch({ rules: { goalsToWin: 1, duration: Infinity } });
+    runUntil(match, 'matchOver', 600);
+    assert.equal(Math.max(match.teams.home.stats.goals, match.teams.away.stats.goals), 1);
+  });
+
+  test('a draw at full time goes to golden goal', () => {
+    const match = newMatch({ rules: { goalsToWin: Infinity, duration: 0.5 } });
+    runUntil(match, 'goldenGoal');
+    runUntil(match, 'matchOver', 600);
+    assert.notEqual(match.teams.home.stats.goals, match.teams.away.stats.goals);
+  });
+
+  test('nothing ever leaves the cage or becomes NaN', () => {
+    for (let seed = 0; seed < 8; seed += 1) {
+      const match = newMatch({ seed, difficulty: 'legend' });
+      for (let step = 0; step < 60 * 90; step += 1) {
+        stepMatch(match, []);
+        const { position, height } = match.ball;
+        assert.ok(Math.abs(position.x) <= PITCH.halfLength + GOAL.depth + 8, `ball x ${position.x}, seed ${seed}`);
+        assert.ok(Math.abs(position.y) <= PITCH.halfWidth + 1, `ball y ${position.y}, seed ${seed}`);
+        assert.ok(height >= 0 && height < 400, `ball height ${height}, seed ${seed}`);
+        for (const player of match.players) assert.ok(Number.isFinite(player.position.x + player.position.y));
+      }
+    }
+  });
+});
+
+describe('ball play', () => {
+  test('a shot at an open goal scores for the shooter', () => {
+    const match = stagedMatch();
+    removeKeeper(match);
+    const shooter = place(match, HOME_STRIKER, 300, 0);
+    takeBall(match, shooter);
+    match.ball.position = { x: 312, y: 0 };
+    shoot(match, shooter, 0.6, 0);
+    const goal = runUntil(match, 'goal', 3);
+    assert.equal(goal.side, 'home');
+    assert.equal(goal.playerId, HOME_STRIKER);
+  });
+
+  test('a pass reaches its receiver', () => {
+    const match = stagedMatch();
+    const passer = place(match, HOME_STRIKER, -100, 0);
+    const receiver = place(match, HOME_WINGER, 60, 80);
+    takeBall(match, passer);
+    match.ball.position = { x: -88, y: 0 };
+    passTo(match, passer, receiver);
+    run(match, 1);
+    assert.equal(match.ball.ownerId, HOME_WINGER);
+  });
+
+  test('a keeper throws the ball out over an opponent standing in the way', () => {
+    const match = stagedMatch();
+    const keeper = keeperOf(match, 'home');
+    const receiver = place(match, HOME_WINGER, keeper.position.x + 260, 0);
+    const camper = place(match, AWAY_STRIKER, keeper.position.x + 32, 0);
+    camper.velocity = { x: 0, y: 0 };
+    takeBall(match, keeper);
+    passTo(match, keeper, receiver);
+    for (let step = 0; step < 90 && match.ball.ownerId === undefined; step += 1) {
+      camper.position = { x: keeper.position.x + 32, y: 0 };
+      stepMatch(match, []);
+    }
+    assert.equal(match.ball.ownerId, HOME_WINGER);
+  });
+
+  test('steering after the shot bends the ball', () => {
+    const landingY = (steer: number): number => {
+      const match = stagedMatch({ controllerSides: ['home'] });
+      removeKeeper(match);
+      const shooter = place(match, HOME_STRIKER, 0, 0);
+      takeBall(match, shooter);
+      shoot(match, shooter, 0.6, 0);
+      run(match, 0.5, [pad({ move: { x: 0, y: steer } })]);
+      return match.ball.position.y;
+    };
+    assert.ok(landingY(1) - landingY(-1) > 40);
+  });
+
+  test('a bricked-up goal cannot be scored in', () => {
+    const match = stagedMatch();
+    removeKeeper(match);
+    match.teams.away.brickTime = 5;
+    match.ball.position = { x: 400, y: 0 };
+    match.ball.velocity = { x: 500, y: 0 };
+    const events = run(match, 1);
+    assert.ok(!events.some((event) => event.kind === 'goal'));
+    assert.ok(match.ball.position.x < PITCH.halfLength);
+  });
+});
+
+describe('controls', () => {
+  test('holding and releasing shoot takes a charged shot', () => {
+    const match = stagedMatch({ controllerSides: ['home'] });
+    takeBall(match, place(match, HOME_STRIKER, 0, 0));
+    run(match, 0.5, [pad({ shoot: true })]);
+    assert.ok(match.players[HOME_STRIKER]!.charge > 0.5);
+    const events = run(match, 0.05, [pad()]);
+    assert.ok(events.some((event) => event.kind === 'shot'));
+  });
+
+  test('control moves to whoever receives the pass', () => {
+    const match = stagedMatch({ controllerSides: ['home'] });
+    takeBall(match, place(match, HOME_STRIKER, 0, 0));
+    place(match, HOME_WINGER, 120, 60);
+    run(match, 0.1, [pad({ pass: true, move: { x: 1, y: 0.4 } })]);
+    assert.equal(match.controllers[0]!.playerId, HOME_WINGER);
+  });
+
+  test('two co-op players never steer the same character', () => {
+    const match = newMatch({ controllerSides: ['home', 'home'] });
+    for (let step = 0; step < 60 * 60; step += 1) {
+      stepMatch(match, [pad({ pass: step % 7 === 0 }), pad({ pass: step % 11 === 0 })]);
+      assert.notEqual(match.controllers[0]!.playerId, match.controllers[1]!.playerId);
+    }
+  });
+});
+
+describe('mayhem', () => {
+  test('a hit floors the carrier and frees the ball', () => {
+    const match = stagedMatch();
+    const carrier = place(match, HOME_STRIKER, 0, 0);
+    takeBall(match, carrier);
+    const hitter = place(match, AWAY_STRIKER, 28, 0);
+    hitter.facing = { x: -1, y: 0 };
+    startHit(match, hitter);
+    const events = run(match, 0.15);
+    assert.ok(events.some((event) => event.kind === 'hit'));
+    assert.equal(carrier.stance, 'down');
+    assert.notEqual(match.ball.ownerId, HOME_STRIKER);
+  });
+
+  test('titans cannot be knocked down', () => {
+    const match = stagedMatch();
+    const titan = place(match, HOME_STRIKER, 0, 0);
+    titan.titanTime = 5;
+    knockDown(match, titan, { push: { x: 1, y: 0 }, stun: 1 });
+    assert.equal(titan.stance, 'active');
+  });
+
+  test('a fully charged shot with a full meter spends it on a star shot', () => {
+    const match = stagedMatch();
+    const shooter = place(match, HOME_STRIKER, 100, 0);
+    takeBall(match, shooter);
+    match.teams.home.starMeter = 1;
+    shoot(match, shooter, 1, 0);
+    assert.equal(match.ball.effect, shooter.character.starSkill);
+    assert.equal(match.teams.home.starMeter, 0);
+  });
+
+  test('every item can be used once and then is gone', () => {
+    for (const item of ITEM_KINDS) {
+      const match = stagedMatch();
+      const user = place(match, HOME_STRIKER, 0, 0);
+      match.teams.home.item = item;
+      useItem(match, user);
+      useItem(match, user);
+      assert.equal(match.events.filter((event) => event.kind === 'itemUsed').length, 1, item);
+      assert.equal(match.teams.home.item, undefined, item);
+    }
+  });
+});

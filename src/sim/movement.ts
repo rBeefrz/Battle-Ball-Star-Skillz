@@ -1,0 +1,65 @@
+import { add, approach, clamp, limitLength, magnitude, normalize, scale, type Vec, vec } from '../core/vec.ts';
+import { bodyScale, hasBall } from './queries.ts';
+import type { Intent, Match, Player, Stance } from './types.ts';
+import { HIT, KEEPER, PITCH, RUN, STEP } from './tuning.ts';
+
+const EDGE_MARGIN = 9;
+
+const NEXT_STANCE: Record<Stance, { stance: Stance; time: number }> = {
+  active: { stance: 'active', time: 0 },
+  lunge: { stance: 'recover', time: HIT.recovery },
+  recover: { stance: 'active', time: 0 },
+  down: { stance: 'active', time: 0 },
+  dive: { stance: 'recover', time: KEEPER.recovery },
+  frozen: { stance: 'active', time: 0 },
+};
+
+export function tickTimers(player: Player): void {
+  player.protection = Math.max(0, player.protection - STEP);
+  player.touchCooldown = Math.max(0, player.touchCooldown - STEP);
+  player.titanTime = Math.max(0, player.titanTime - STEP);
+  player.shrinkTime = Math.max(0, player.shrinkTime - STEP);
+  player.magnetTime = Math.max(0, player.magnetTime - STEP);
+  player.possessionTime += STEP;
+  if (player.stance === 'active') return;
+  player.stanceTime -= STEP;
+  if (player.stanceTime > 0) return;
+  const next = NEXT_STANCE[player.stance];
+  player.stance = next.stance;
+  player.stanceTime = next.time;
+}
+
+export function steer(match: Match, player: Player, intent: Intent): void {
+  player.isSprinting = intent.turbo && player.energy > 0 && magnitude(intent.move) > 0.2 && player.stance === 'active';
+  const energyChange = player.isSprinting ? -RUN.energyDrain : RUN.energyRecovery;
+  player.energy = clamp(player.energy + energyChange * STEP, 0, 1);
+  if (player.stance === 'active') runTowards(player, scale(limitLength(intent.move, 1), topSpeed(match, player)));
+  else slideToHalt(player);
+}
+
+function topSpeed(match: Match, player: Player): number {
+  const pace = RUN.baseSpeed + player.character.speed * RUN.speedPerStat;
+  const sprint = player.isSprinting ? RUN.sprintFactor : 1;
+  const carrying = hasBall(match, player) ? RUN.carryFactor : 1;
+  const charging = player.charge > 0 ? RUN.chargeFactor : 1;
+  const size = bodyScale(player) < 1 ? 0.75 : 1;
+  return pace * sprint * carrying * charging * size;
+}
+
+export function runTowards(player: Player, desiredVelocity: Vec): void {
+  player.velocity = approach(player.velocity, desiredVelocity, RUN.acceleration * STEP);
+  if (magnitude(desiredVelocity) > 5) player.facing = normalize(desiredVelocity);
+}
+
+function slideToHalt(player: Player): void {
+  if (player.stance === 'lunge' || player.stance === 'dive') return;
+  player.velocity = approach(player.velocity, vec(0, 0), RUN.slideFriction * STEP);
+}
+
+export function advance(player: Player): void {
+  const next = add(player.position, scale(player.velocity, STEP));
+  player.position = vec(
+    clamp(next.x, EDGE_MARGIN - PITCH.halfLength, PITCH.halfLength - EDGE_MARGIN),
+    clamp(next.y, EDGE_MARGIN - PITCH.halfWidth, PITCH.halfWidth - EDGE_MARGIN),
+  );
+}

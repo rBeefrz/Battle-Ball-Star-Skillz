@@ -1,0 +1,48 @@
+# Battle Ball: Star Skillz
+
+Arcade 3-on-3 caged football. No referee, no throw-ins, big hits, bent shots and daft power-ups.
+
+## Play
+
+**In the browser:** https://rbeefrz.github.io/Battle-Ball-Star-Skillz/
+
+Every push to `main` runs the tests and, if they pass, updates that page.
+
+**On your machine:** needs Node 22.18 or newer.
+
+```sh
+npm install
+npm run dev      # http://localhost:5173, refresh the page to rebuild
+npm run build    # one self-contained page in dist/index.html
+```
+
+| Action | Player 1 (QWERTY / AZERTY) | Player 2 (QWERTY / AZERTY) | Gamepad |
+|---|---|---|---|
+| Move | WASD / ZQSD | Arrows | Left stick or d-pad |
+| Pass, or switch player | F | `,` / `;` | A / Cross |
+| Shoot (hold to charge), or hit | G | `.` / `:` | B or X / Circle or Square |
+| Use item | H | `/` / `!` | Y / Triangle |
+| Turbo | Left Shift | Right Shift | RB or RT / R1 or R2 |
+
+With one player, both key sets work. `Esc` pauses and lists every item and star shot. `M` mutes.
+
+- **Bend it:** keep steering just after you shoot. Pull away from the goal to lift the ball, push towards it to dip.
+- **One-timers:** hold shoot while a pass is on its way, release when it arrives. Harder to save.
+- **Star shots:** hits, passes, shots and saves fill the star meter. When it is full, a fully charged shot becomes that character's star shot.
+
+## How the code fits together
+
+| Folder | Job |
+|---|---|
+| `src/sim` | The match itself: rules, physics, AI. Runs at a fixed 60 steps a second, is seeded, and never touches the browser. |
+| `src/sim/tuning.ts` | Every number that affects feel or balance. |
+| `src/render`, `src/audio` | Draw and play what the simulation reports through `match.events`. |
+| `src/input`, `src/ui` | Keyboard, gamepads and menus. |
+| `src/data/teams.ts` | Teams, characters, stats. |
+| `art/` | Optional pictures that replace the built-in art. See [docs/ART_BRIEF.md](docs/ART_BRIEF.md). |
+
+```sh
+npm test           # behaviour tests
+npm run typecheck
+npm run balance    # 180 CPU v CPU matches, prints pacing figures per difficulty
+```

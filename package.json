@@ -1,0 +1,22 @@
+{
+  "name": "battle-ball-star-skillz",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Arcade 3-on-3 caged football: big hits, bent shots and star skills",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node build.mjs --serve",
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "balance": "node tests/balance.ts rookie & node tests/balance.ts pro & node tests/balance.ts legend & wait"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}
