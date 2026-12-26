@@ -18,9 +18,9 @@ Left to right:
 3. DASH, berry pink shirt. Very short, wiry young man, fair skin with rosy cheeks. Very short cropped pale blond hair, no headband. Bright yellow boots. Beaming, full of energy.
 4. STILTS, teal shirt. Extremely tall, slim man in his twenties, light skin. Short mid-brown hair swept up and to one side, light stubble. Relaxed, open smile.
 5. WILY, teal shirt. Fit older man in his sixties, slimmer than before, light, slightly ruddy skin with laughter lines. Short grey hair, clean-shaven. Faded green bucket hat pushed back so the hair shows. Huge twinkly grin.
-6. BOUNCE, teal shirt. Short, springy young man, fair skin. Short, messy, sandy blond hair with a fringe. Purple scarf tied at the neck. Wide, cheeky grin.
+6. BOUNCE, teal shirt. Short, springy young man, fair skin. Short, messy, sandy blond hair with a fringe. Chunky black square-rimmed glasses with clear lenses, eyes fully visible. Purple scarf tied at the neck. Wide, cheeky grin.
 
-Exaggerate features in a friendly cartoon way. Keep every face invented and clearly different from the others.
+Exaggerate features in a friendly cartoon way. Only Bounce wears glasses. Keep every face invented and clearly different from the others.
 
 AVOID: women, children, text, numbers, logos, badges, real brands, real people, watermarks, extra people, extra limbs, unnatural hair colours, angry expressions, long hair.
 ```

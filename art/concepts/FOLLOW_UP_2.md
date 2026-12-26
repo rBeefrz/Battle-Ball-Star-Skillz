@@ -26,7 +26,7 @@ LEFT GROUP, all in a berry pink football shirt with two thin cream hoops across 
 RIGHT GROUP, all in a deep teal football shirt with one broad white diagonal sash, navy shorts, white socks:
 - The tower. Extremely tall, slim man in his twenties, by far the longest legs in the game, light skin, short mid-brown hair swept up and to one side, light stubble, relaxed open smile.
 - The old fox. Fit older man in his sixties, light, slightly ruddy skin with laughter lines, short grey hair, clean-shaven, faded green bucket hat pushed back so the hair shows, huge twinkly grin.
-- The trickster. Short, springy young man, fair skin, short messy sandy blond hair with a fringe, purple scarf tied at the neck, wide cheeky grin.
+- The trickster. Short, springy young man, fair skin, short messy sandy blond hair with a fringe, black square-rimmed glasses with clear lenses, purple scarf tied at the neck, wide cheeky grin.
 
 PLAIN KIT: no club badge, no maker's mark, no numbers, plain solid black boots unless stated, with no stripes or symbols.
 
@@ -131,7 +131,7 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
-CHARACTER: The trickster. Short, springy young man, fair skin, short messy sandy blond hair with a fringe, purple scarf tied at the neck, wide cheeky grin.
+CHARACTER: The trickster. Short, springy young man, fair skin, short messy sandy blond hair with a fringe, black square-rimmed glasses with clear lenses, purple scarf tied at the neck, wide cheeky grin.
 KIT: deep teal football shirt with one broad white diagonal sash, navy shorts, white socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
