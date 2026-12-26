@@ -7,7 +7,9 @@ import { GOAL, PITCH } from '../sim/tuning.ts';
 import { assemble, part } from './parts.ts';
 import { ballTexture, brickTexture, lawnTexture, pavingTexture } from './textures.ts';
 
-const WALL = { height: 66, thickness: 14, kerb: 13 };
+/** The kerb is on the camera's side, so it stays low enough not to hide anybody's legs. */
+const WALL = { height: 66, thickness: 14, kerb: 3 };
+const COPING = { height: 4, onKerb: 1.5 };
 const BRICK_TILE = { width: 92, height: 46 };
 const ORANGE = '#ff6a1f';
 const { halfLength, halfWidth } = PITCH;
@@ -62,7 +64,8 @@ function wall({ x, z, length, isAcross, height = WALL.height }: WallRun): Group 
   body.position.y = height / 2;
   body.castShadow = true;
   body.receiveShadow = true;
-  const coping = assemble([part(new BoxGeometry(length + 2, 4, WALL.thickness + 5), '#cbbfa8', { at: [0, height + 2, 0] })]);
+  const copingHeight = height === WALL.kerb ? COPING.onKerb : COPING.height;
+  const coping = assemble([part(new BoxGeometry(length + 2, copingHeight, WALL.thickness + 5), '#cbbfa8', { at: [0, height + copingHeight / 2, 0] })]);
   group.add(body, coping);
   group.position.set(x, 0, z);
   if (!isAcross) group.rotation.y = Math.PI / 2;

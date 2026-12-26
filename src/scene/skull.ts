@@ -1,6 +1,7 @@
 import { BufferAttribute, type BufferGeometry, Color, SphereGeometry, Vector3 } from 'three';
 import type { Character } from '../data/teams.ts';
 import { shade } from '../render/canvas.ts';
+import { setFinish } from './finishes.ts';
 
 export const HEAD_RADIUS = 11.5;
 
@@ -74,7 +75,7 @@ export function buildSkull(character: Character): BufferGeometry {
   }
   geometry.setAttribute('color', new BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
-  return geometry;
+  return setFinish(geometry, 'skin');
 }
 
 function complexion({ skin, hair, beard = 'none' }: Character, direction: Vector3): Color {

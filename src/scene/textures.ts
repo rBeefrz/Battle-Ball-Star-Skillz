@@ -214,12 +214,41 @@ function paintCollar(ctx: Ctx, trim: string, skin: string): void {
   ctx.stroke();
 }
 
-export const shirtTexture = (kit: Kit, skin: string): CanvasTexture => paint(SHIRT_WIDTH, SHIRT_HEIGHT, (ctx) => {
+const SHIRT_SHARPNESS = 2;
+const SIDE_SEAMS = [SHIRT_WIDTH * 0.25, SHIRT_WIDTH * 0.75];
+const HEM = SHIRT_HEIGHT - 14;
+
+/** Dark seams down the sides, with rows of stitches along the hem and the collar. */
+function paintStitching(ctx: Ctx): void {
+  const middle = SHIRT_WIDTH / 2;
+  ctx.strokeStyle = 'rgba(20,8,24,0.38)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (const seam of SIDE_SEAMS) { ctx.moveTo(seam, 30); ctx.lineTo(seam, SHIRT_HEIGHT); }
+  ctx.moveTo(0, HEM + 5);
+  ctx.lineTo(SHIRT_WIDTH, HEM + 5);
+  ctx.stroke();
+  ctx.setLineDash([5, 3]);
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = 'rgba(255,240,225,0.5)';
+  ctx.beginPath();
+  ctx.moveTo(0, HEM);
+  ctx.lineTo(SHIRT_WIDTH, HEM);
+  for (const [x, y] of [[-55, 0], [-55, 42], [0, 94], [55, 42], [55, 0]] as const) {
+    if (y === 0 && x < 0) ctx.moveTo(middle + x, y);
+    else ctx.lineTo(middle + x, y);
+  }
+  ctx.stroke();
+}
+
+export const shirtTexture = (kit: Kit, skin: string): CanvasTexture => paint(SHIRT_WIDTH * SHIRT_SHARPNESS, SHIRT_HEIGHT * SHIRT_SHARPNESS, (ctx) => {
+  ctx.scale(SHIRT_SHARPNESS, SHIRT_SHARPNESS);
   ctx.fillStyle = kit.shirt;
   ctx.fillRect(0, 0, SHIRT_WIDTH, SHIRT_HEIGHT);
   ctx.fillStyle = kit.trim;
   SHIRT_PAINTERS[kit.pattern ?? 'stripe'](ctx);
   paintCollar(ctx, kit.trim, skin);
+  paintStitching(ctx);
 });
 
 /** Uneven muddy streaks that thin out at both ends and along the edges. */

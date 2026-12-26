@@ -4,6 +4,7 @@ import {
 import { Random } from '../core/random.ts';
 import type { Accessory, Character, HairStyle } from '../data/teams.ts';
 import { shade } from '../render/canvas.ts';
+import type { Finish } from './finishes.ts';
 import { assemble, part, type Placement } from './parts.ts';
 import { beardColor, buildSkull, isBeard, isScalp, onFace, onSkull } from './skull.ts';
 
@@ -37,8 +38,8 @@ function sculptHead(character: Character): Mesh {
 const EYE = { x: 4.1, y: 0.9, radius: 2.45 };
 
 const ears = ({ skin }: Character): Parts => [-1, 1].flatMap((side) => [
-  part(ball(4), skin, { at: [side * 11.9, -1.6, -0.8], turn: [0, side * -0.7, side * -0.16], size: [0.42, 1.12, 0.86] }),
-  part(ball(2.7), shade(skin, 0.8), { at: [side * 12.5, -1.4, 0.1], turn: [0, side * -0.7, side * -0.16], size: [0.36, 1.1, 0.75] }),
+  part(ball(4), skin, { finish: 'skin', at: [side * 11.9, -1.6, -0.8], turn: [0, side * -0.7, side * -0.16], size: [0.42, 1.12, 0.86] }),
+  part(ball(2.7), shade(skin, 0.8), { finish: 'skin', at: [side * 12.5, -1.4, 0.1], turn: [0, side * -0.7, side * -0.16], size: [0.36, 1.1, 0.75] }),
 ]);
 
 /** How far the lids come down over the eye, as a tilt: heavy lids look sure of themselves. */
@@ -51,7 +52,7 @@ function eyes({ skin, eyes: iris, jaw = 0.5, eyeSize = 1 }: Character): Parts {
     const slant = side * 0.1;
     const inFront = (depth: number, up = 0, across = 0): Triple => [x + across * eyeSize, y + up * eyeSize, z + depth * eyeSize];
     const lid = (from: number, tilt: number, color: string): BufferGeometry =>
-      part(new SphereGeometry(radius * 1.1, 20, 8, 0, Math.PI * 2, from, Math.PI / 2), color, { at: [x, y, z], turn: [tilt, side * 0.25, slant], size: [1.14, 1, 1] });
+      part(new SphereGeometry(radius * 1.1, 20, 8, 0, Math.PI * 2, from, Math.PI / 2), color, { finish: 'skin', at: [x, y, z], turn: [tilt, side * 0.25, slant], size: [1.14, 1, 1] });
     return [
       part(ball(radius, 20), '#fdfaf4', { at: [x, y, z], size: [1.1, 0.95, 1] }),
       part(ball(1.4, 14), iris, { at: inFront(1.95), size: [eyeSize, eyeSize, 0.5 * eyeSize] }),
@@ -71,15 +72,15 @@ function brows({ hair: color, jaw = 0.5, browSize = 1 }: Character): Parts {
     const inner = onFace(side * 1.9, 3.7 + lift * 0.4, jaw);
     const middle = onFace(side * 5, 5.1 + lift, jaw);
     const outer = onFace(side * 7.5, 4 + lift, jaw);
-    return [bar(inner, middle, 0.85 * browSize, paint), bar(middle, outer, 0.6 * browSize, paint)];
+    return [bar(inner, middle, 0.85 * browSize, paint, 'hair'), bar(middle, outer, 0.6 * browSize, paint, 'hair')];
   });
 }
 
 /** A rounded rod from one point to another. */
-function bar(from: Vector3, to: Vector3, radius: number, color: string): BufferGeometry {
+function bar(from: Vector3, to: Vector3, radius: number, color: string, finish: Finish = 'plain'): BufferGeometry {
   const along = to.clone().sub(from);
   const { x, y, z } = new Euler().setFromQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), along.clone().normalize()));
-  return part(new CapsuleGeometry(radius, along.length(), 4, 8), color, { at: from.clone().lerp(to, 0.5).toArray(), turn: [x, y, z] });
+  return part(new CapsuleGeometry(radius, along.length(), 4, 8), color, { finish, at: from.clone().lerp(to, 0.5).toArray(), turn: [x, y, z] });
 }
 
 function noseAndMouth({ skin, jaw = 0.5 }: Character): Parts {
@@ -89,11 +90,11 @@ function noseAndMouth({ skin, jaw = 0.5 }: Character): Parts {
     return onFace(share * 3.7, -6.4 + share ** 2 * 0.75 + share * 0.5, jaw);
   });
   return [
-    part(ball(1.75), nose, { at: onFace(0, -2.2, jaw).add(new Vector3(0, 0, 0.75)).toArray(), size: [1, 0.85, 1.05] }),
-    part(ball(1.4), nose, { at: onFace(0, 0, jaw).add(new Vector3(0, 0, -0.1)).toArray(), turn: [-0.22, 0, 0], size: [0.72, 2, 0.8] }),
-    ...[-1, 1].map((side) => part(ball(0.95), nose, { at: onFace(side * 1.45, -2.6, jaw).toArray() })),
+    part(ball(1.75), nose, { finish: 'skin', at: onFace(0, -2.2, jaw).add(new Vector3(0, 0, 0.75)).toArray(), size: [1, 0.85, 1.05] }),
+    part(ball(1.4), nose, { finish: 'skin', at: onFace(0, 0, jaw).add(new Vector3(0, 0, -0.1)).toArray(), turn: [-0.22, 0, 0], size: [0.72, 2, 0.8] }),
+    ...[-1, 1].map((side) => part(ball(0.95), nose, { finish: 'skin', at: onFace(side * 1.45, -2.6, jaw).toArray() })),
     ...smirk.slice(1).map((point, index) => bar(smirk[index]!, point, 0.3, '#7a3a33')),
-    part(ball(1.5), shade(skin, 0.86), { at: onFace(0.2, -7.2, jaw).add(new Vector3(0, 0, -0.35)).toArray(), size: [1.35, 0.4, 0.5] }),
+    part(ball(1.5), shade(skin, 0.86), { finish: 'skin', at: onFace(0.2, -7.2, jaw).add(new Vector3(0, 0, -0.35)).toArray(), size: [1.35, 0.4, 0.5] }),
   ];
 }
 
@@ -170,6 +171,7 @@ function locks(isInRegion: (at: Vector3) => boolean, { count, length, width, lif
     const heading = comb(at).normalize().addScaledVector(at, lift).add(stray).normalize();
     const size = random.between(0.8, 1.2);
     return part(shape.clone(), shade(color, random.between(0.86, 1.12)), {
+      finish: 'hair',
       at: onSkull(at, jaw).multiplyScalar(1.03).addScaledVector(heading, length * 0.28).toArray(),
       turn: lyingAlong(heading, at), size: [width * size, length * size, width * size],
     });
@@ -203,8 +205,8 @@ const COVERED_FROM: Partial<Record<Accessory, number>> = { bucketHat: 0.3, crown
 const ACCESSORIES: Record<Accessory, () => Parts> = {
   crown, bucketHat, glasses,
   scarf: () => [
-    part(new TorusGeometry(5, 1.6, 10, 26), '#7a3fae', { at: [0, -12.2, 0.2], turn: [Math.PI / 2 + 0.1, 0, 0] }),
-    part(new TorusGeometry(5.6, 1.5, 10, 26), '#6b3399', { at: [0, -13.7, 0.7], turn: [Math.PI / 2 + 0.24, 0.06, 0] }),
+    part(new TorusGeometry(5, 1.6, 10, 26), '#7a3fae', { finish: 'knit', at: [0, -12.2, 0.2], turn: [Math.PI / 2 + 0.1, 0, 0] }),
+    part(new TorusGeometry(5.6, 1.5, 10, 26), '#6b3399', { finish: 'knit', at: [0, -13.7, 0.7], turn: [Math.PI / 2 + 0.24, 0.06, 0] }),
   ],
 };
 
@@ -251,7 +253,7 @@ function crownWall(radius: number): BufferGeometry {
 function bucketHat(): Parts {
   const lathe = (points: readonly (readonly [number, number])[]): BufferGeometry =>
     new LatheGeometry(points.map(([radius, y]) => new Vector2(radius, y)), 32);
-  const worn: Pick<Placement, 'at' | 'turn'> = { at: [0, 1.5, -1], turn: [-0.27, 0, 0] };
+  const worn: Placement = { finish: 'cloth', at: [0, 1.5, -1], turn: [-0.27, 0, 0] };
   return [
     part(lathe([[11.4, 4.6], [11.2, 7.4], [10.2, 12], [9, 13.8], [6, 14.9], [0.05, 15.3]]), HAT_GREEN, worn),
     part(lathe([[11.5, 5.4], [11.6, 6], [11.5, 7.2], [11.1, 7.5]]), shade(HAT_GREEN, 0.82), worn),

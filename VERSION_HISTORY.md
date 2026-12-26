@@ -19,6 +19,8 @@ The match, now drawn in real-time 3D.
 - Glossy arcade lettering, scoreboard, menus and item icons in place of the pixel ones
 - Solid bodies: players jostle and slip past each other instead of running through
 - Big, bounding strides, with a different amount of bounce for each player
+- Creased cotton shirts with stitching, blotchy skin, ribbed socks and strands in the hair, instead of one glossy plastic
+- A lower wall on the near side, so it no longer hides legs or the ball
 
 | | |
 |---|---|
