@@ -4,6 +4,7 @@ import { build } from 'esbuild';
 
 const PORT = Number(process.env.PORT ?? 5173);
 const ART_TYPES = /\.(png|webp|jpe?g)$/;
+const NOT_IN_GAME = /^(source|concepts)\//;
 
 /** Exposes every picture in /art as a data URL, keyed by its path without the extension. */
 const artPlugin = {
@@ -13,7 +14,7 @@ const artPlugin = {
     onLoad({ filter: /.*/, namespace: 'art' }, async () => {
       const files = (await readdir('art', { recursive: true }))
         .map((file) => file.replaceAll('\\', '/'))
-        .filter((file) => ART_TYPES.test(file) && !file.startsWith('source/'));
+        .filter((file) => ART_TYPES.test(file) && !NOT_IN_GAME.test(file));
       const entries = await Promise.all(files.map(async (file) => [file.replace(ART_TYPES, ''), await toDataUrl(file)]));
       return { contents: JSON.stringify(Object.fromEntries(entries)), loader: 'json' };
     });

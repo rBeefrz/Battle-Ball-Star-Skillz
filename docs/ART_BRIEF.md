@@ -1,5 +1,7 @@
 # Art brief
 
+> **On hold:** the look is moving from pixel art to 3D bobbleheads. Use [art/concepts/IMAGE_BRIEF.md](../art/concepts/IMAGE_BRIEF.md) for new images.
+
 The game draws everything in code until a picture replaces it. Save a file under the exact name below in `art/`, refresh, and it appears.
 PNG, WebP and JPEG all work. **Pure magenta `#FF00FF` becomes transparent**, so ask for it as the background wherever the table says so.
 Every picture is embedded in the page, so shrink files to roughly the sizes listed before adding them.
