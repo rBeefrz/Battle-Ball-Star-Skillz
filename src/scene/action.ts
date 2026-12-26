@@ -28,10 +28,12 @@ export interface Action {
   holdingFor: number;
   /** Which way a keeper dives: -1 to their own right, 1 to their left. */
   diveSide: number;
+  /** How far the head is turned to watch the ball; positive is to their left. */
+  glance: number;
   time: number;
 }
 
 export const AT_EASE: Action = {
   stance: 'active', previousStance: 'active', sinceStance: 0, stanceLeft: 0, speed: 0, strides: 0, isSprinting: false, sinceGettingUp: Infinity, charge: 0, sinceKick: Infinity,
-  kick: 'pass', fall: 'backwards', celebratingFor: 0, isKeeper: false, isReaching: false, holdingFor: 0, diveSide: 0, time: 0,
+  kick: 'pass', fall: 'backwards', celebratingFor: 0, isKeeper: false, isReaching: false, holdingFor: 0, diveSide: 0, glance: 0, time: 0,
 };

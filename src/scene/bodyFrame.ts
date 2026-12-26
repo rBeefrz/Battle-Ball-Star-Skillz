@@ -34,6 +34,25 @@ export function blendFrames(from: BodyFrame, to: BodyFrame, share: number): Body
   };
 }
 
+const UPRIGHT = turn(0);
+const STRAIGHTEN_BACK = 0.4;
+const LIFT_HEAD = 0.8;
+/** Chins up a little, because the camera looks down on everybody. */
+const CHIN_UP = -0.16;
+
+/** A big head on a leaning back stares at the floor: straighten the back and look up at the play instead. */
+export function lookUp(frame: BodyFrame, glance: number): BodyFrame {
+  const leaningChest = frame.pelvis.clone().multiply(frame.spine);
+  const facing = leaningChest.clone().multiply(frame.head);
+  const chest = leaningChest.slerp(UPRIGHT, STRAIGHTEN_BACK);
+  const gaze = facing.slerp(turn(CHIN_UP, glance), LIFT_HEAD);
+  return {
+    ...frame,
+    spine: frame.pelvis.clone().invert().multiply(chest),
+    head: chest.clone().invert().multiply(gaze),
+  };
+}
+
 /** Eases every joint towards the frame, so that changes of action never snap. */
 export function easeInto(figure: Bobblehead, frame: BodyFrame, seconds: number): void {
   const blend = 1 - Math.exp(-SMOOTHING * seconds);

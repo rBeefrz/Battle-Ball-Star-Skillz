@@ -12,6 +12,7 @@ const SLOW_FRAME = 1 / 40;
 const LOADING_HITCH = 0.08;
 const FASTEST_ADJUSTMENT = 1.2;
 const LOWEST_SHARPNESS = 0.6;
+const RIM_OFFSET = new Vector3(120, 160, -300);
 const SUN_OFFSET = new Vector3(-190, 420, 210);
 
 /** Owns the WebGL canvas, the garden and the light. Screens add their own actors to `scene`. */
@@ -19,7 +20,9 @@ export class Stage {
   readonly scene = new Scene();
   readonly camera = new PerspectiveCamera(32, VIEW.width / VIEW.height, 20, 2600);
   readonly renderer: WebGLRenderer;
-  private readonly sun = new DirectionalLight('#fff0d2', 3.1);
+  private readonly sun = new DirectionalLight('#ffedcb', 3.3);
+  /** Picks out heads and shoulders against the grass. */
+  private readonly rimLight = new DirectionalLight('#cfe4ff', 1.5);
   private sharpness = Math.min(2, window.devicePixelRatio || 1);
   private averageFrame = 1 / 60;
   private sinceAdjustment = 0;
@@ -31,8 +34,9 @@ export class Stage {
     this.renderer.shadowMap.type = PCFShadowMap;
     this.scene.background = new Color('#a9d3ee');
     this.scene.environment = new PMREMGenerator(this.renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.42;
-    this.scene.add(buildGarden(), new HemisphereLight('#dcefff', '#7d8a55', 0.95), this.sun, this.sun.target);
+    this.scene.environmentIntensity = 0.36;
+    this.scene.add(buildGarden(), new HemisphereLight('#dcefff', '#6d7a45', 0.6), this.rimLight, this.sun, this.sun.target);
+    this.rimLight.position.copy(RIM_OFFSET);
     this.prepareShadows();
     this.fitToWindow();
     window.addEventListener('resize', () => this.fitToWindow());

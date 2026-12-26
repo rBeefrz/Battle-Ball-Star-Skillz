@@ -2,7 +2,7 @@ import {
   AdditiveBlending, BoxGeometry, CanvasTexture, CircleGeometry, Color, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, Quaternion, RingGeometry, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, Vector3,
 } from 'three';
-import { clamp, magnitude, type Vec } from '../core/vec.ts';
+import { clamp, distance, magnitude, subtract, type Vec } from '../core/vec.ts';
 import { createLayer } from '../render/canvas.ts';
 import { type Effects, MAX_PARTICLES } from '../render/effects.ts';
 import { drawItemIcon } from '../render/icons.ts';
@@ -15,11 +15,14 @@ import type { Action, Fall, Kick } from './action.ts';
 import { animate } from './poser.ts';
 import { SkidMarks } from './skidMarks.ts';
 import type { Stage } from './stage.ts';
-import { ballTexture, brickTexture } from './textures.ts';
+import { ballTexture, brickTexture, softSpotTexture } from './textures.ts';
 
 export const PAD_COLORS = ['#ffe14a', '#5fe3ff'];
 const BALL_RADIUS = 6;
-const CAMERA = { distance: 560, pitch: 0.75, follow: 5, lead: 0.24, aimHeight: 14 };
+const CAMERA = { nearest: 390, furthest: 540, room: 1.15, pitch: 0.56, follow: 5, zoom: 1.6, lead: 0.24, aimHeight: 20 };
+/** The camera keeps this many of the players closest to the ball in the picture. */
+const PLAYERS_IN_SHOT = 4;
+const WIDEST_GLANCE = 0.95;
 const TURN_SPEED = 14;
 const KICK_EVENTS: Partial<Record<EventKind, Kick>> = { pass: 'pass', shot: 'strike', starShot: 'strike' };
 const FORWARD_FALLS: readonly Fall[] = ['faceplant', 'trip'];
@@ -30,6 +33,20 @@ interface Actor {
   body: Group; outfield: Bobblehead; keeper: Bobblehead; ring: Mesh; ice: Mesh;
   strides: number; sinceGettingUp: number; sinceKick: number; kick: Kick; fall: Fall; falls: number; celebratingFor: number; holdingFor: number;
   stance: Stance; previousStance: Stance; sinceStance: number; diveSide: number;
+}
+
+/** Darkens the grass right under a player, so that they stand on it instead of floating. */
+function contactShadow(): Mesh {
+  const shadow = floorDisc(new CircleGeometry(17, 24), new MeshBasicMaterial({ map: softSpotTexture(), transparent: true, depthWrite: false }));
+  shadow.position.y = 0.45;
+  return shadow;
+}
+
+/** How far to turn the head to watch the ball: positive is to their left. */
+function glanceAtBall(match: Match, player: Player, heading: number): number {
+  if (match.ball.ownerId === player.id) return 0;
+  const gap = headingOf(subtract(match.ball.position, player.position)) - heading;
+  return clamp(Math.atan2(Math.sin(gap), Math.cos(gap)), -WIDEST_GLANCE, WIDEST_GLANCE);
 }
 
 const flatMaterial = (color: string, opacity = 1): MeshBasicMaterial =>
@@ -54,6 +71,7 @@ export class MatchScene {
   private readonly skidMarks = new SkidMarks(this.group);
   private readonly particles: InstancedMesh;
   private readonly focus = new Vector3();
+  private distance = CAMERA.furthest;
   private time = 0;
 
   constructor(stage: Stage, match: Match) {
@@ -88,7 +106,7 @@ export class MatchScene {
     ice.position.y = iceHeight / 2;
     const body = new Group();
     body.rotation.y = headingOf(player.facing);
-    body.add(outfield.root, keeper.root, ice);
+    body.add(outfield.root, keeper.root, ice, contactShadow());
     this.group.add(body, ring);
     return {
       body, outfield, keeper, ring, ice, strides: 0, sinceGettingUp: Infinity, sinceKick: Infinity, kick: 'pass', fall: 'backwards', falls: 0, celebratingFor: 0, holdingFor: 0,
@@ -175,7 +193,7 @@ export class MatchScene {
       stance, previousStance, sinceStance, strides, sinceGettingUp, sinceKick, kick, fall, celebratingFor, holdingFor, diveSide,
       isSprinting: player.isSprinting, isKeeper: player.isKeeper,
       stanceLeft: player.stanceTime, speed: magnitude(player.velocity), charge: player.charge,
-      isReaching: player.isKeeper && match.ball.isShot, time: this.time + player.id,
+      isReaching: player.isKeeper && match.ball.isShot, glance: glanceAtBall(match, player, actor.body.rotation.y), time: this.time + player.id,
     };
   }
 
@@ -323,11 +341,19 @@ export class MatchScene {
     const target = new Vector3(clamp(ball.position.x + lead, -235, 235), CAMERA.aimHeight, clamp(ball.position.y * 0.75, -110, 105));
     const isFirstFrame = this.time <= seconds;
     this.focus.lerp(target, isFirstFrame ? 1 : 1 - Math.exp(-CAMERA.follow * seconds));
+    const zoom = isFirstFrame ? 1 : 1 - Math.exp(-CAMERA.zoom * seconds);
+    this.distance += (distanceToFit(match) - this.distance) * zoom;
     const jolt = (): number => (Math.random() - 0.5) * shake;
     const at = this.focus.clone().add(new Vector3(jolt(), jolt(), 0));
-    const from = at.clone().add(new Vector3(0, Math.sin(CAMERA.pitch) * CAMERA.distance, Math.cos(CAMERA.pitch) * CAMERA.distance));
+    const from = at.clone().add(new Vector3(0, Math.sin(CAMERA.pitch) * this.distance, Math.cos(CAMERA.pitch) * this.distance));
     this.stage.look(from, at);
   }
+}
+
+/** Moves in on a scrap and backs off when play is spread out. */
+function distanceToFit({ players, ball }: Match): number {
+  const gaps = players.map(({ position }) => distance(position, ball.position)).sort((a, b) => a - b);
+  return clamp(CAMERA.nearest + (gaps[PLAYERS_IN_SHOT - 1]! - 60) * CAMERA.room, CAMERA.nearest, CAMERA.furthest);
 }
 
 /** Short legs take more steps to cover the same ground. */

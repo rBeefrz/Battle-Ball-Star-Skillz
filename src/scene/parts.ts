@@ -7,7 +7,7 @@ type Triple = readonly [number, number, number];
 export interface Placement { at?: Triple; turn?: Triple; size?: Triple | number }
 
 /** All painted parts share one material, so a whole limb costs a single draw call. */
-export const PAINTED = new MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0 });
+export const PAINTED = new MeshStandardMaterial({ vertexColors: true, roughness: 0.43, metalness: 0 });
 
 /** Colours, moves and scales a shape so that it can be merged with others. */
 export function part(geometry: BufferGeometry, color: string, { at = [0, 0, 0], turn = [0, 0, 0], size = 1 }: Placement = {}): BufferGeometry {

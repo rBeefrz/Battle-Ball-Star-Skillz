@@ -66,7 +66,8 @@ export function pavingTexture(repeatX: number, repeatY: number): CanvasTexture {
   return texture;
 }
 
-const LAWN_SCALE = 2.2;
+const LAWN_SCALE = 3;
+const BLADES = 95000;
 
 /** The whole pitch in one picture: mown stripes, worn patches, wobbly lines and the star. */
 export function lawnTexture(): CanvasTexture {
@@ -78,22 +79,39 @@ export function lawnTexture(): CanvasTexture {
     ctx.translate(PITCH.halfLength, PITCH.halfWidth);
     mowStripes(ctx);
     wearOutPatches(ctx);
-    ctx.restore();
-    speckle(ctx, 26000, ['rgba(28,56,22,0.3)', 'rgba(176,196,104,0.2)', 'rgba(66,98,40,0.3)'], 5);
-    ctx.save();
-    ctx.scale(LAWN_SCALE, LAWN_SCALE);
-    ctx.translate(PITCH.halfLength, PITCH.halfWidth);
     paintStar(ctx);
     paintLines(ctx);
     ctx.restore();
+    growGrass(ctx);
   });
 }
+
+const BLADE_COLORS = ['rgba(24,44,14,0.3)', 'rgba(168,190,92,0.2)', 'rgba(52,84,28,0.28)'];
+
+/** Fine blades over everything, so that the paint looks as if it sits in the grass. */
+function growGrass(ctx: Ctx): void {
+  const random = new Random(26);
+  const { width, height } = ctx.canvas;
+  for (let blade = 0; blade < BLADES; blade += 1) {
+    ctx.fillStyle = BLADE_COLORS[blade % BLADE_COLORS.length]!;
+    ctx.fillRect(random.between(0, width), random.between(0, height), random.between(0.8, 1.6), random.between(3, 8));
+  }
+}
+
+/** A dark spot that fades out towards its edge. */
+export const softSpotTexture = (): CanvasTexture => paint(64, 64, (ctx) => {
+  const fade = ctx.createRadialGradient(32, 32, 4, 32, 32, 32);
+  fade.addColorStop(0, 'rgba(12,24,8,0.62)');
+  fade.addColorStop(1, 'rgba(12,24,8,0)');
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, 64, 64);
+});
 
 function mowStripes(ctx: Ctx): void {
   const stripes = 14;
   const stripe = (PITCH.halfLength * 2) / stripes;
   for (let index = 0; index < stripes; index += 1) {
-    ctx.fillStyle = index % 2 ? '#4f7f35' : '#5f9141';
+    ctx.fillStyle = index % 2 ? '#41682a' : '#547d33';
     ctx.fillRect(-PITCH.halfLength + index * stripe, -PITCH.halfWidth, stripe + 1, PITCH.halfWidth * 2);
   }
 }
@@ -123,9 +141,9 @@ function paintStar(ctx: Ctx): void {
     ctx.lineTo(Math.cos(angle) * reach, Math.sin(angle) * reach);
   }
   ctx.closePath();
-  ctx.fillStyle = 'rgba(242,190,58,0.88)';
+  ctx.fillStyle = 'rgba(214,164,52,0.86)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(206,48,46,0.9)';
+  ctx.strokeStyle = 'rgba(178,40,44,0.86)';
   ctx.lineWidth = 6;
   ctx.beginPath();
   ctx.arc(0, 0, 64, 0, Math.PI * 2);
