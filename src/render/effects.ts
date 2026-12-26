@@ -1,11 +1,12 @@
-import type { Vec } from '../core/vec.ts';
+import { clamp, type Vec } from '../core/vec.ts';
 import { STAR_SKILL_INFO } from '../data/teams.ts';
 import { ITEM_INFO } from '../sim/items.ts';
 import { playerById } from '../sim/queries.ts';
 import type { EventKind, Match, MatchEvent } from '../sim/types.ts';
 import { type Ctx, VIEW } from './canvas.ts';
+import { drawPanel } from './panels.ts';
 import type { Projector } from '../scene/coordinates.ts';
-import { drawText } from './pixelFont.ts';
+import { drawText, type TextStyle, widthOf } from './lettering.ts';
 
 export interface Particle {
   x: number; y: number; height: number;
@@ -13,7 +14,7 @@ export interface Particle {
   gravity: number; life: number; size: number; color: string;
 }
 interface FloatingText { text: string; x: number; y: number; height: number; life: number; color: string }
-interface Banner { text: string; subtitle: string; color: string; life: number; middle: number }
+interface Banner { text: string; subtitle: string; color: string; life: number; middle: number; age: number }
 export interface Ring { x: number; y: number; radius: number; life: number; color: string }
 interface Burst { at: Vec; colors: readonly string[]; count: number; speed: number; life?: number; size?: number }
 
@@ -24,6 +25,10 @@ const BANNER_CENTER = 150;
 /** Star shots and goals are announced low down so that the action stays visible. */
 const TURF = ['#4f7f35', '#6fa04a', '#6b4a2c'];
 const BANNER_LOW = 306;
+const TEXT_LIFE = 0.9;
+const TEXT_SIZE = 21;
+const EDGE_GAP = 8;
+const POP = { duration: 0.2, overshoot: 0.3 };
 
 export class Effects {
   shake = 0;
@@ -49,8 +54,8 @@ export class Effects {
     },
     shot: (event) => this.burst({ at: event.at, colors: ['#d7f5b0', '#ffffff'], count: 6, speed: 70 }),
     starShot: (event, match) => {
-      const { character } = playerById(match, event.playerId ?? 0);
-      this.banner = { text: STAR_SKILL_INFO[character.starSkill].name, subtitle: character.name, color: '#ffe14a', life: 1.1, middle: BANNER_LOW };
+      const { character, side } = playerById(match, event.playerId ?? 0);
+      this.banner = { age: 0, text: STAR_SKILL_INFO[character.starSkill].name, subtitle: character.name, color: match.teams[side].team.kit.shirt, life: 1.1, middle: BANNER_LOW };
       this.burst({ at: event.at, colors: CONFETTI, count: 40, speed: 220 });
       this.rings.push({ x: event.at.x, y: event.at.y, radius: 8, life: 0.5, color: '#ffe14a' });
       this.impact(8, 0.28);
@@ -69,7 +74,7 @@ export class Effects {
     goal: (event, match) => {
       const scorer = event.playerId === undefined ? undefined : playerById(match, event.playerId);
       const byline = !scorer ? '' : scorer.side === event.side ? scorer.character.name : `OWN GOAL - ${scorer.character.name}`;
-      this.banner = { text: 'GOAL!', subtitle: byline, color: match.teams[event.side ?? 'home'].team.kit.shirt, life: 2.6, middle: BANNER_LOW };
+      this.banner = { age: 0, text: 'GOAL!', subtitle: byline, color: match.teams[event.side ?? 'home'].team.kit.shirt, life: 2.6, middle: BANNER_LOW };
       this.burst({ at: event.at, colors: CONFETTI, count: 130, speed: 330, life: 2.2, size: 3 });
       this.impact(12, 0.18);
     },
@@ -85,7 +90,7 @@ export class Effects {
     slip: (event) => this.addText('WHOOPS!', event.at, '#d5b3ff'),
     crate: (event) => this.burst({ at: event.at, colors: ['#ffe14a', '#ffffff'], count: 10, speed: 80 }),
     goldenGoal: () => {
-      this.banner = { text: 'GOLDEN GOAL', subtitle: 'NEXT ONE WINS IT', color: '#ffc21a', life: 2, middle: BANNER_CENTER };
+      this.banner = { age: 0, text: 'GOLDEN GOAL', subtitle: 'NEXT ONE WINS IT', color: '#e8372c', life: 2, middle: BANNER_CENTER };
     },
     starReady: (event, match) => {
       const isHuman = match.controllers.some((controller) => controller.side === event.side);
@@ -99,7 +104,7 @@ export class Effects {
   }
 
   private addText(text: string, at: Vec, color: string): void {
-    this.texts.push({ text, x: at.x, y: at.y, height: 62, life: 0.9, color });
+    this.texts.push({ text, x: at.x, y: at.y, height: 62, life: TEXT_LIFE, color });
   }
 
   burst({ at, colors, count, speed, life = 0.6, size = 2 }: Burst): void {
@@ -153,26 +158,37 @@ export class Effects {
     this.particles = this.particles.filter(({ life }) => life > 0);
     this.rings = this.rings.filter(({ life }) => life > 0);
     this.texts = this.texts.filter(({ life }) => life > 0);
-    if (this.banner && (this.banner.life -= seconds) <= 0) this.banner = undefined;
+    if (!this.banner) return;
+    this.banner.age += seconds;
+    if ((this.banner.life -= seconds) <= 0) this.banner = undefined;
   }
 
   drawTexts(ctx: Ctx, project: Projector): void {
-    for (const { text, x, y, height, color } of this.texts) {
-      const at = project({ x, y }, height);
-      drawText(ctx, text, at.x, at.y, { color, outline: '#180e26', align: 'center', scale: 2 });
+    for (const { text, x, y, height, color, life } of this.texts) {
+      const spot = project({ x, y }, height);
+      const reach = widthOf(text, TEXT_SIZE) / 2 + EDGE_GAP;
+      const at = { x: clamp(spot.x, reach, VIEW.width - reach), y: spot.y };
+      drawPopping(ctx, { text, at, age: TEXT_LIFE - life }, { color, align: 'center', size: TEXT_SIZE });
     }
   }
 
   drawBanner(ctx: Ctx): void {
     if (!this.banner) return;
-    const { text, subtitle, color, life, middle } = this.banner;
-    ctx.fillStyle = 'rgba(24,14,38,0.78)';
-    ctx.fillRect(0, middle - 32, VIEW.width, 74);
-    ctx.fillStyle = color;
-    ctx.fillRect(0, middle - 36, VIEW.width, 4);
-    ctx.fillRect(0, middle + 42, VIEW.width, 4);
+    const { text, subtitle, color, life, middle, age } = this.banner;
+    drawPanel(ctx, { x: -20, y: middle - 34, width: VIEW.width + 40, height: 76 }, color);
     const flash = Math.floor(life * 12) % 2 === 0;
-    drawText(ctx, text, VIEW.width / 2, middle - 22, { scale: 5, align: 'center', color: flash ? '#ffffff' : '#ffe14a', outline: '#180e26' });
-    drawText(ctx, subtitle, VIEW.width / 2, middle + 22, { scale: 2, align: 'center' });
+    drawPopping(ctx, { text, at: { x: VIEW.width / 2, y: middle - 6 }, age }, { size: 38, align: 'center', color: flash ? '#ffffff' : '#ffe14a' });
+    drawText(ctx, subtitle, VIEW.width / 2, middle + 23, { size: 13, align: 'center' });
   }
+}
+
+/** Words burst in slightly too big, then settle. */
+function drawPopping(ctx: Ctx, { text, at, age }: { text: string; at: Vec; age: number }, style: TextStyle & { size: number }): void {
+  const progress = Math.min(1, age / POP.duration);
+  const scale = progress + Math.sin(progress * Math.PI) * POP.overshoot;
+  ctx.save();
+  ctx.translate(at.x, at.y);
+  ctx.scale(scale, scale);
+  drawText(ctx, text, 0, -style.size / 2, style);
+  ctx.restore();
 }

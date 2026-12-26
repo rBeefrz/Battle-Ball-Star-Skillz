@@ -15,6 +15,8 @@ The match, now drawn in real-time 3D.
 - Keepers hold the ball in their gloves and throw it out
 - Two tackles: a quick shoulder barge, or a long, risky slide with turbo held
 - Wily limps for a moment after a knock
+- A closer camera that zooms with the action, and players who watch the ball
+- Glossy arcade lettering, scoreboard, menus and item icons in place of the pixel ones
 
 | | |
 |---|---|

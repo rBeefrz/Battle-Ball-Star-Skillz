@@ -1,53 +1,66 @@
 import type { Match, TeamState } from '../sim/types.ts';
-import { type Ctx, VIEW } from './canvas.ts';
+import { type Ctx, INK, LEAN, VIEW } from './canvas.ts';
 import { drawItemIcon } from './icons.ts';
-import { drawText } from './pixelFont.ts';
+import { drawText } from './lettering.ts';
+import { drawMeter, drawPanel, drawStar } from './panels.ts';
 
-const INK = '#180e26';
-const PLATE_WIDTH = 214;
+const TOP = 9;
+const MIDDLE = VIEW.width / 2;
+const DARK_PLATE = '#33234f';
+const GOLD = '#ffc21a';
+const CLOCK = { width: 96, height: 22 };
+/** Distances from the middle of the screen to the middle of each part. */
+const SCORE = { offset: 75, width: 40, height: 34 };
+const NAME = { offset: 165, width: 128, height: 19 };
+const METER = { width: 128, height: 10, top: TOP + 24 };
+const ITEM = { offset: 253, radius: 17 };
 
 export function drawHud(ctx: Ctx, match: Match): void {
-  drawTeamPlate(ctx, match.teams.home, { left: 8, isMirrored: false });
-  drawTeamPlate(ctx, match.teams.away, { left: VIEW.width - 8 - PLATE_WIDTH, isMirrored: true });
+  drawTeam(ctx, match.teams.home, -1);
+  drawTeam(ctx, match.teams.away, 1);
   drawClock(ctx, match);
 }
 
-interface PlateLayout { left: number; isMirrored: boolean }
-
-function drawTeamPlate(ctx: Ctx, state: TeamState, { left, isMirrored }: PlateLayout): void {
-  const across = (offset: number, width: number): number => (isMirrored ? left + PLATE_WIDTH - offset - width : left + offset);
-  ctx.fillStyle = INK;
-  ctx.fillRect(left, 8, PLATE_WIDTH, 34);
-  ctx.fillStyle = state.team.kit.shirt;
-  ctx.fillRect(across(2, 134), 10, 134, 16);
-  drawText(ctx, state.team.name, across(2, 134) + 67, 14, { align: 'center', outline: INK });
-  drawText(ctx, String(state.stats.goals), across(138, 34) + 17, 12, { scale: 3, align: 'center' });
-  drawStarMeter(ctx, state, across(2, 134));
-  drawItemSlot(ctx, state, across(178, 32));
+/** `direction` is -1 for the left of the screen and 1 for the right. */
+function drawTeam(ctx: Ctx, state: TeamState, direction: -1 | 1): void {
+  const nameAt = MIDDLE + NAME.offset * direction;
+  const scoreAt = MIDDLE + SCORE.offset * direction;
+  drawPanel(ctx, { x: nameAt - NAME.width / 2, y: TOP, width: NAME.width, height: NAME.height, lean: LEAN }, state.team.kit.shirt);
+  drawText(ctx, state.team.name, nameAt, TOP + 4.5, { size: 10, align: 'center' });
+  drawPanel(ctx, { x: scoreAt - SCORE.width / 2, y: TOP, width: SCORE.width, height: SCORE.height, lean: LEAN }, DARK_PLATE);
+  drawText(ctx, String(state.stats.goals), scoreAt, TOP + 5.5, { size: 23, align: 'center' });
+  drawStarMeter(ctx, state, nameAt);
+  drawItemSlot(ctx, state, MIDDLE + ITEM.offset * direction);
 }
 
-function drawStarMeter(ctx: Ctx, { starMeter }: TeamState, x: number): void {
+function drawStarMeter(ctx: Ctx, { starMeter }: TeamState, middle: number): void {
   const isFull = starMeter >= 1;
   const isFlashing = isFull && Math.floor(performance.now() / 120) % 2 === 0;
-  ctx.fillStyle = '#3b2a5c';
-  ctx.fillRect(x, 28, 134, 12);
-  ctx.fillStyle = isFlashing ? '#ffffff' : isFull ? '#ff9a1f' : '#ffc21a';
-  ctx.fillRect(x, 28, Math.round(134 * starMeter), 12);
-  drawText(ctx, isFull ? '* STAR SHOT *' : 'STAR', x + 67, 31, { align: 'center', outline: INK });
+  const color = isFlashing ? '#ffffff' : isFull ? '#ff9a1f' : GOLD;
+  const left = middle - METER.width / 2;
+  drawMeter(ctx, { x: left, y: METER.top, width: METER.width, height: METER.height, lean: LEAN }, { share: starMeter, color });
+  drawStar(ctx, { x: left + 2, y: METER.top + METER.height / 2, radius: 8 }, color);
+  if (isFull) drawText(ctx, 'STAR SHOT!', middle, METER.top + 1.5, { size: 7, align: 'center' });
 }
 
-function drawItemSlot(ctx: Ctx, state: TeamState, x: number): void {
-  ctx.fillStyle = '#3b2a5c';
-  ctx.fillRect(x, 10, 34, 30);
-  if (state.item) drawItemIcon(ctx, state.item, x + 17, 25, 24);
-  else if (state.hasFireball && Math.floor(performance.now() / 150) % 2) drawItemIcon(ctx, 'fireball', x + 17, 25, 24);
+function drawItemSlot(ctx: Ctx, { item, hasFireball }: TeamState, x: number): void {
+  const y = TOP + SCORE.height / 2;
+  for (const [border, color] of [[1.6, INK], [0, GOLD], [-2.5, DARK_PLATE]] as const) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, ITEM.radius + border, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const isBurning = hasFireball && Math.floor(performance.now() / 150) % 2 === 1;
+  const shown = item ?? (isBurning ? 'fireball' : undefined);
+  if (shown) drawItemIcon(ctx, shown, x, y, 20);
 }
 
 function drawClock(ctx: Ctx, match: Match): void {
   const label = clockLabel(match);
-  ctx.fillStyle = INK;
-  ctx.fillRect(VIEW.width / 2 - 58, 8, 116, 22);
-  drawText(ctx, label, VIEW.width / 2, 12, { scale: label.length > 7 ? 1 : 2, align: 'center', color: '#ffe14a' });
+  const size = label.length > 7 ? 9.5 : 14;
+  drawPanel(ctx, { x: MIDDLE - CLOCK.width / 2, y: TOP, width: CLOCK.width, height: CLOCK.height, lean: LEAN }, DARK_PLATE);
+  drawText(ctx, label, MIDDLE, TOP + (CLOCK.height - size) / 2, { size, align: 'center', color: '#ffe14a' });
 }
 
 function clockLabel({ isGoldenGoal, timeLeft, rules }: Match): string {

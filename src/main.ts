@@ -1,13 +1,11 @@
 import { Sound } from './audio/sound.ts';
 import { Input } from './input/input.ts';
 import { loadArt } from './render/art.ts';
-import { VIEW } from './render/canvas.ts';
+import { loadLettering } from './render/lettering.ts';
+import { OVERLAY_SHARPNESS, VIEW } from './render/canvas.ts';
 import { Portraits } from './scene/portraits.ts';
 import { Stage } from './scene/stage.ts';
 import { type Point, type Screen, TitleScreen } from './ui/screens.ts';
-
-/** Menus are laid out on a 640x360 grid but drawn at three times that. */
-const OVERLAY_SHARPNESS = 3;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 canvas.width = VIEW.width * OVERLAY_SHARPNESS;
@@ -56,6 +54,6 @@ function openStage(): Stage {
   }
 }
 
-await loadArt();
+await Promise.all([loadArt(), loadLettering()]);
 const stage = openStage();
 run(new TitleScreen({ input, sound, stage, portraits: new Portraits(stage) }));

@@ -1,10 +1,10 @@
 import { STAR_SKILL_INFO, type Character, type Team } from '../data/teams.ts';
 import { artImage } from '../render/art.ts';
-import { type Ctx, VIEW } from '../render/canvas.ts';
-import { drawText } from '../render/pixelFont.ts';
+import { type Ctx, LEAN, VIEW } from '../render/canvas.ts';
+import { drawText, widthOf } from '../render/lettering.ts';
+import { drawPanel, drawStar } from '../render/panels.ts';
 import type { Portraits } from '../scene/portraits.ts';
 
-export const INK = '#180e26';
 const LOGO_CENTER = VIEW.width / 2;
 
 export function drawSunburst(ctx: Ctx, time: number, [light, dark]: readonly [string, string]): void {
@@ -31,25 +31,19 @@ export function drawLogo(ctx: Ctx, y: number): void {
     return;
   }
   for (let depth = 5; depth > 0; depth -= 1) {
-    drawText(ctx, 'BATTLE BALL', LOGO_CENTER, y + depth, { scale: 8, align: 'center', color: '#7d1420', outline: INK });
+    drawText(ctx, 'BATTLE BALL', LOGO_CENTER, y + depth, { size: 60, align: 'center', color: '#a3182a' });
   }
-  drawText(ctx, 'BATTLE BALL', LOGO_CENTER, y, { scale: 8, align: 'center', color: '#ffe14a', outline: INK });
-  ctx.fillStyle = INK;
-  ctx.fillRect(LOGO_CENTER - 146, y + 68, 292, 32);
-  ctx.fillStyle = '#e8372c';
-  ctx.fillRect(LOGO_CENTER - 143, y + 71, 286, 26);
-  drawText(ctx, '* STAR SKILLZ *', LOGO_CENTER, y + 77, { scale: 2, align: 'center', outline: INK });
+  drawText(ctx, 'BATTLE BALL', LOGO_CENTER, y, { size: 60, align: 'center', color: '#ffe14a' });
+  drawPanel(ctx, { x: LOGO_CENTER - 112, y: y + 74, width: 224, height: 24, lean: LEAN }, '#e8372c');
+  drawText(ctx, 'STAR SKILLZ', LOGO_CENTER, y + 79, { size: 14, align: 'center' });
+  for (const side of [-1, 1]) drawStar(ctx, { x: LOGO_CENTER + side * 88, y: y + 86, radius: 9 }, '#ffe14a');
 }
 
 interface Card { character: Character; team: Team; x: number; y: number }
 
 export function drawCharacterCard(ctx: Ctx, portraits: Portraits, { character, team, x, y }: Card): void {
-  ctx.fillStyle = INK;
-  ctx.fillRect(x, y, 94, 132);
-  ctx.fillStyle = team.kit.shirt;
-  ctx.fillRect(x + 2, y + 2, 90, 62);
-  ctx.fillStyle = 'rgba(255,255,255,0.35)';
-  ctx.fillRect(x + 2, y + 2, 90, 62);
+  drawPanel(ctx, { x, y, width: 94, height: 132 }, '#33234f');
+  drawPanel(ctx, { x: x + 3, y: y + 3, width: 88, height: 60 }, team.kit.shirt);
   ctx.drawImage(portraits.of(character, team.kit, 'bust'), x + 2, y + 2, 90, 62);
   drawText(ctx, character.name, x + 47, y + 68, { align: 'center', color: '#ffe14a' });
   drawStat(ctx, 'SPD', character.speed, x + 6, y + 80);
@@ -61,7 +55,28 @@ export function drawCharacterCard(ctx: Ctx, portraits: Portraits, { character, t
 function drawStat(ctx: Ctx, label: string, value: number, x: number, y: number): void {
   drawText(ctx, label, x, y);
   for (let pip = 0; pip < 5; pip += 1) {
-    ctx.fillStyle = pip < value ? '#ffc21a' : '#3b2a5c';
-    ctx.fillRect(x + 24 + pip * 12, y, 10, 7);
+    drawPanel(ctx, { x: x + 30 + pip * 11, y: y + 1, width: 8, height: 5.5 }, pip < value ? '#ffc21a' : '#4b3872');
+  }
+}
+
+export interface KeyHint { key: string; label: string }
+
+const HINT = { text: 7.5, keyPadding: 9, labelGap: 5, spacing: 13, keyHeight: 13 };
+
+/** A centred row of keyboard keys, each followed by what it does. */
+export function drawKeyHints(ctx: Ctx, title: string, hints: readonly KeyHint[], y: number): void {
+  const keyWidth = ({ key }: KeyHint): number => widthOf(key, HINT.text) + HINT.keyPadding;
+  const hintWidth = (hint: KeyHint): number => keyWidth(hint) + HINT.labelGap + widthOf(hint.label, HINT.text) + HINT.spacing;
+  const titleWidth = widthOf(title, HINT.text) + HINT.spacing;
+  const totalWidth = hints.reduce((sum, hint) => sum + hintWidth(hint), titleWidth) - HINT.spacing;
+  let x = (VIEW.width - totalWidth) / 2;
+  drawText(ctx, title, x, y, { size: HINT.text, color: '#ffe14a' });
+  x += titleWidth;
+  for (const hint of hints) {
+    const width = keyWidth(hint);
+    drawPanel(ctx, { x, y: y - (HINT.keyHeight - HINT.text) / 2, width, height: HINT.keyHeight }, '#5a4687');
+    drawText(ctx, hint.key, x + width / 2, y, { size: HINT.text, align: 'center' });
+    drawText(ctx, hint.label, x + width + HINT.labelGap, y, { size: HINT.text });
+    x += hintWidth(hint);
   }
 }

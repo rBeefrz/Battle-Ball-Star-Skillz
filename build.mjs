@@ -45,6 +45,7 @@ async function toDataUrl(file) {
 async function buildPage() {
   const result = await build({
     entryPoints: ['src/main.ts'], bundle: true, minify: true, format: 'esm', target: 'es2022', write: false, plugins: [artPlugin, motionPlugin],
+    loader: { '.woff2': 'dataurl' },
   });
   const script = result.outputFiles[0].text.replaceAll('</script', '<\\/script');
   const shell = await readFile('src/index.html', 'utf8');

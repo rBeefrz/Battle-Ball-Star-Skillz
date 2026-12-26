@@ -8,3 +8,8 @@ declare module 'virtual:motion' {
   const recorded: Partial<Record<ClipName, Clip>>;
   export default recorded;
 }
+
+declare module '*.woff2' {
+  const dataUrl: string;
+  export default dataUrl;
+}

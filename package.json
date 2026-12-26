@@ -10,13 +10,14 @@
   "scripts": {
     "dev": "node build.mjs --serve",
     "build": "node build.mjs",
-    "release": "test -f art/source/motion.json && npm run build && mkdir -p release && cp dist/index.html release/index.html",
+    "release": "test -f art/source/motion.json && npm run build && mkdir -p release && cp dist/index.html release/index.html && cp node_modules/@fontsource/lilita-one/LICENSE release/lettering-licence.txt",
     "motion": "node tools/bakeMotion.mjs",
     "test": "node --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "balance": "node tests/balance.ts rookie & node tests/balance.ts pro & node tests/balance.ts legend & wait"
   },
   "devDependencies": {
+    "@fontsource/lilita-one": "^6.0.0",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
     "esbuild": "^0.28.2",

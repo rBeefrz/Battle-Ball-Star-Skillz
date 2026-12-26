@@ -8,7 +8,8 @@ import type { Sound } from '../audio/sound.ts';
 import { type Ctx, VIEW } from '../render/canvas.ts';
 import { Effects } from '../render/effects.ts';
 import { drawItemIcon } from '../render/icons.ts';
-import { drawText } from '../render/pixelFont.ts';
+import { drawText } from '../render/lettering.ts';
+import { drawPanel } from '../render/panels.ts';
 import { ITEM_INFO, ITEM_KINDS } from '../sim/items.ts';
 import { createMatch, stepMatch } from '../sim/match.ts';
 import { STEP } from '../sim/tuning.ts';
@@ -17,7 +18,7 @@ import {
   awayTeam, changeChoice, type ChoiceKey, type Choices, DIFFICULTIES, homeTeam, loadChoices, MODES, RULES, saveChoices, toMatchSetup,
 } from './setup.ts';
 import { drawMatchOverlay } from './matchOverlay.ts';
-import { drawCharacterCard, drawLogo, drawSunburst, INK } from './widgets.ts';
+import { drawCharacterCard, drawKeyHints, drawLogo, drawSunburst } from './widgets.ts';
 
 export interface Services { input: Input; sound: Sound; stage: Stage; portraits: Portraits }
 export interface Point { x: number; y: number }
@@ -58,7 +59,7 @@ export class TitleScreen implements Screen {
     clearOverlay(ctx);
     drawLogo(ctx, 14);
     if (Math.floor(this.time * 2) % 2 === 0) {
-      drawText(ctx, 'PRESS ENTER OR CLICK', VIEW.width / 2, 334, { scale: 2, align: 'center', outline: INK });
+      drawText(ctx, 'PRESS ENTER OR CLICK', VIEW.width / 2, 334, { size: 13, align: 'center' });
     }
   }
 }
@@ -115,16 +116,15 @@ export class SetupScreen implements Screen {
   draw(ctx: Ctx): void {
     drawSunburst(ctx, this.time, ['#3a63d8', '#2f55c4']);
     this.drawSquads(ctx);
-    ctx.fillStyle = INK;
-    ctx.fillRect(110, ROW_TOP - 10, 420, ROWS.length * ROW_HEIGHT + 12);
+    drawPanel(ctx, { x: 110, y: ROW_TOP - 9, width: 420, height: ROWS.length * ROW_HEIGHT + 10 }, '#33234f');
     ROWS.forEach(({ key, label }, index) => this.drawRow(ctx, { key, label, index }));
     this.drawControls(ctx);
   }
 
   private drawSquads(ctx: Ctx): void {
     const [home, away] = [homeTeam(this.choices), awayTeam(this.choices)];
-    drawText(ctx, home.name, 158, 8, { scale: 2, align: 'center', outline: INK });
-    drawText(ctx, away.name, 482, 8, { scale: 2, align: 'center', outline: INK });
+    drawText(ctx, home.name, 158, 8, { size: 13, align: 'center' });
+    drawText(ctx, away.name, 482, 8, { size: 13, align: 'center' });
     home.squad.forEach((character, index) => drawCharacterCard(ctx, this.services.portraits, { character, team: home, x: 10 + index * 99, y: 28 }));
     away.squad.forEach((character, index) => drawCharacterCard(ctx, this.services.portraits, { character, team: away, x: 338 + index * 99, y: 28 }));
   }
@@ -133,13 +133,12 @@ export class SetupScreen implements Screen {
     const y = ROW_TOP + index * ROW_HEIGHT;
     const isSelected = index === this.selected;
     if (isSelected) {
-      ctx.fillStyle = key === 'start' ? '#e8372c' : '#5a3fa8';
-      ctx.fillRect(114, y - 4, 412, ROW_HEIGHT);
+      drawPanel(ctx, { x: 115, y: y - 3, width: 410, height: ROW_HEIGHT - 2 }, key === 'start' ? '#e8372c' : '#6a4bc4');
     }
     const color = isSelected ? '#ffe14a' : '#ffffff';
-    if (key === 'start') return drawText(ctx, label, VIEW.width / 2, y, { scale: 2, align: 'center', color });
-    drawText(ctx, label, 124, y, { scale: 2, color });
-    drawText(ctx, `< ${this.valueOf(key)} >`, 516, y, { scale: 2, align: 'right', color });
+    if (key === 'start') return drawText(ctx, label, VIEW.width / 2, y, { size: 13, align: 'center', color });
+    drawText(ctx, label, 124, y, { size: 13, color });
+    drawText(ctx, `< ${this.valueOf(key)} >`, 516, y, { size: 13, align: 'right', color });
   }
 
   private valueOf(key: ChoiceKey): string {
@@ -154,10 +153,13 @@ export class SetupScreen implements Screen {
     ([0, 1] as const).forEach((pad) => {
       const key = (action: Parameters<Input['keyLabel']>[1]): string => this.services.input.keyLabel(pad, action);
       const move = pad === 0 ? `${key('up')}${key('left')}${key('down')}${key('right')}` : 'ARROWS';
-      const text = `P${pad + 1}: ${move} MOVE  ${key('pass')} PASS/SWITCH  ${key('shoot')} SHOOT/HIT  ${key('item')} ITEM  ${key('turbo')} TURBO`;
-      drawText(ctx, text, VIEW.width / 2, 312 + pad * 13, { align: 'center', outline: INK });
+      const hints = [
+        { key: move, label: 'MOVE' }, { key: key('pass'), label: 'PASS / SWITCH' }, { key: key('shoot'), label: 'SHOOT / HIT' },
+        { key: key('item'), label: 'ITEM' }, { key: key('turbo'), label: 'TURBO' },
+      ];
+      drawKeyHints(ctx, `P${pad + 1}`, hints, 309 + pad * 17);
     });
-    drawText(ctx, 'TURBO + HIT = SLIDE TACKLE. OWN BOX = GO IN GOAL. STEER AFTER SHOOTING TO BEND IT. M = MUTE', VIEW.width / 2, 342, { align: 'center', color: '#ffe14a', outline: INK });
+    drawText(ctx, 'TURBO + HIT = SLIDE TACKLE. OWN BOX = GO IN GOAL. STEER AFTER SHOOTING TO BEND IT. M = MUTE', VIEW.width / 2, 344, { align: 'center', color: '#ffe14a' });
   }
 }
 
@@ -220,14 +222,14 @@ export class MatchScreen implements Screen {
 function drawPauseMenu(ctx: Ctx): void {
   ctx.fillStyle = 'rgba(24,14,38,0.88)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
-  drawText(ctx, 'PAUSED', VIEW.width / 2, 24, { scale: 4, align: 'center', color: '#ffe14a' });
-  drawText(ctx, 'ITEMS', 60, 74, { scale: 2, color: '#5fe3ff' });
+  drawText(ctx, 'PAUSED', VIEW.width / 2, 24, { size: 30, align: 'center', color: '#ffe14a' });
+  drawText(ctx, 'ITEMS', 60, 74, { size: 13, color: '#5fe3ff' });
   ITEM_KINDS.forEach((item, index) => {
     drawItemIcon(ctx, item, 70, 106 + index * 27, 24);
     drawText(ctx, ITEM_INFO[item].name, 92, 98 + index * 27, { color: '#ffe14a' });
     drawText(ctx, ITEM_INFO[item].blurb, 92, 109 + index * 27);
   });
-  drawText(ctx, 'STAR SHOTS', 340, 74, { scale: 2, color: '#5fe3ff' });
+  drawText(ctx, 'STAR SHOTS', 340, 74, { size: 13, color: '#5fe3ff' });
   Object.values(STAR_SKILL_INFO).forEach(({ name, blurb }, index) => {
     drawText(ctx, name, 340, 98 + index * 27, { color: '#ffe14a' });
     drawText(ctx, blurb, 340, 109 + index * 27);
@@ -261,26 +263,25 @@ export class ResultScreen implements Screen {
     const { home, away } = this.match.teams;
     const winner = home.stats.goals > away.stats.goals ? home : away;
     drawSunburst(ctx, this.time, ['#ff9a1f', '#f0761a']);
-    drawText(ctx, `${winner.team.name} WIN!`, VIEW.width / 2, 22, { scale: 4, align: 'center', color: '#ffe14a', outline: INK });
-    drawText(ctx, `${home.stats.goals} - ${away.stats.goals}`, VIEW.width / 2, 66, { scale: 6, align: 'center', outline: INK });
+    drawText(ctx, `${winner.team.name} WIN!`, VIEW.width / 2, 22, { size: 30, align: 'center', color: '#ffe14a' });
+    drawText(ctx, `${home.stats.goals} - ${away.stats.goals}`, VIEW.width / 2, 66, { size: 40, align: 'center' });
     winner.team.squad.forEach((character, index) => {
       const bounce = Math.abs(Math.sin(this.time * 6 + index)) * 12;
       ctx.drawImage(this.services.portraits.of(character, winner.team.kit, 'full'), 165 + index * 100, 116 - bounce, 110, 144);
     });
     this.drawStats(ctx, home, away);
-    drawText(ctx, 'ENTER = REMATCH    ESC = CHANGE TEAMS', VIEW.width / 2, 342, { align: 'center', outline: INK });
+    drawText(ctx, 'ENTER = REMATCH    ESC = CHANGE TEAMS', VIEW.width / 2, 342, { align: 'center' });
   }
 
   private drawStats(ctx: Ctx, home: TeamState, away: TeamState): void {
-    ctx.fillStyle = INK;
-    ctx.fillRect(170, 258, 300, 74);
+    drawPanel(ctx, { x: 170, y: 258, width: 300, height: 74 }, '#33234f');
     drawText(ctx, home.team.shortName, 210, 265, { align: 'center', color: '#ffe14a' });
     drawText(ctx, away.team.shortName, 430, 265, { align: 'center', color: '#ffe14a' });
     (['shots', 'hits', 'saves'] as const).forEach((stat, index) => {
       const y = 278 + index * 17;
-      drawText(ctx, stat, VIEW.width / 2, y, { scale: 2, align: 'center' });
-      drawText(ctx, String(home.stats[stat]), 210, y, { scale: 2, align: 'center' });
-      drawText(ctx, String(away.stats[stat]), 430, y, { scale: 2, align: 'center' });
+      drawText(ctx, stat, VIEW.width / 2, y, { size: 13, align: 'center' });
+      drawText(ctx, String(home.stats[stat]), 210, y, { size: 13, align: 'center' });
+      drawText(ctx, String(away.stats[stat]), 430, y, { size: 13, align: 'center' });
     });
   }
 }

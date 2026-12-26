@@ -61,3 +61,8 @@ npm test           # behaviour tests
 npm run typecheck
 npm run balance    # 180 CPU v CPU matches, prints pacing figures per difficulty
 ```
+
+### Credits
+
+The lettering is [Lilita One](https://fonts.google.com/specimen/Lilita+One) by Juan Montoreano, used under the SIL Open
+Font License. Its licence is published next to the game in `release/lettering-licence.txt`.
