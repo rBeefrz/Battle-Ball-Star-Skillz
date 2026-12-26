@@ -9,3 +9,6 @@ art/source/
 # Private reference photos: never commit or publish
 art/inspiration/
 *.fbx
+
+# Superseded concept images: large, and early ones show brand-like marks
+art/concepts/archive/
