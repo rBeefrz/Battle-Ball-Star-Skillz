@@ -1,189 +1,189 @@
+import { Random } from '../core/random.ts';
 import type { EventKind, Match, MatchEvent } from '../sim/types.ts';
+import { renderShout, type ShoutName, SHOUTS } from './crowd.ts';
+import { Synth } from './synth.ts';
 
-interface Tone { from: number; to: number; length: number; volume: number; wave?: OscillatorType; delay?: number }
-interface Hiss { frequency: number; length: number; volume: number; delay?: number }
+const VOLUME = 1;
+/** Voices have nothing to say above this, and half the usual rate is twice as quick to prepare. */
+const SHOUT_SAMPLE_RATE = 22050;
+/** The neighbours do not comment on every single tackle. */
+const REST_BETWEEN_SHOUTS = 3;
+const BIRDSONG = { shortestGap: 2.5, longestGap: 7, volume: 0.045 };
 
-const CROWD_IDLE = 0.035;
-const CROWD_ROAR = 0.3;
 const BEAT = 60 / 138 / 2;
 const BASS = [40, 0, 40, 47, 0, 40, 43, 45, 36, 0, 36, 43, 0, 36, 47, 43];
 const LEAD = [64, 0, 67, 71, 0, 69, 67, 0, 64, 67, 0, 60, 62, 0, 59, 62];
 
 const toFrequency = (note: number): number => 440 * 2 ** ((note - 69) / 12);
+const between = (low: number, high: number): number => low + Math.random() * (high - low);
 
-/** Every sound is synthesised, so the game ships without audio files. */
+/**
+ * Every sound is synthesised, so the game ships without audio files.
+ * Phone speakers cannot play anything much below 300 Hz, so each thump also has a slap or a knock higher up.
+ */
 export class Sound {
-  private context: AudioContext | undefined;
-  private master!: GainNode;
-  private crowd!: GainNode;
-  private noise!: AudioBuffer;
+  private synth: Synth | undefined;
+  /** Prepared while the game loads, so that the first tap does not freeze the picture. */
+  private readonly recordings = renderAllShouts();
+  private readonly shouts = new Map<ShoutName, AudioBuffer>();
   private isMusicOn = false;
+  private isMuted = false;
   private nextNoteAt = 0;
   private noteIndex = 0;
-  isMuted = false;
+  private nextBirdAt = 0;
+  private quietUntil = 0;
 
   /** Browsers only allow audio after a key press or click. */
   unlock(): void {
-    if (this.context) {
-      if (this.context.state === 'suspended') void this.context.resume();
-      return;
-    }
-    this.context = new AudioContext();
-    this.master = this.context.createGain();
-    this.master.gain.value = this.isMuted ? 0 : 0.6;
-    this.master.connect(this.context.destination);
-    this.noise = this.createNoise(this.context);
-    this.crowd = this.startCrowd(this.context);
+    if (this.synth) return this.synth.resume();
+    const synth = new Synth();
+    synth.setVolume(this.isMuted ? 0 : VOLUME);
+    for (const [name, samples] of this.recordings) this.shouts.set(name, synth.createBuffer(samples, SHOUT_SAMPLE_RATE));
+    this.synth = synth;
   }
 
   toggleMute(): void {
     this.isMuted = !this.isMuted;
-    if (this.context) this.master.gain.value = this.isMuted ? 0 : 0.6;
+    this.synth?.setVolume(this.isMuted ? 0 : VOLUME);
   }
 
-  private createNoise(context: AudioContext): AudioBuffer {
-    const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
-    const samples = buffer.getChannelData(0);
-    for (let index = 0; index < samples.length; index += 1) samples[index] = Math.random() * 2 - 1;
-    return buffer;
-  }
+  playMusic(): void { this.isMusicOn = true; }
+  stopMusic(): void { this.isMusicOn = false; }
 
-  private startCrowd(context: AudioContext): GainNode {
-    const source = context.createBufferSource();
-    source.buffer = this.noise;
-    source.loop = true;
-    const filter = context.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 620;
-    filter.Q.value = 0.6;
-    const gain = context.createGain();
-    gain.gain.value = 0;
-    source.connect(filter).connect(gain).connect(this.master);
-    source.start();
-    return gain;
-  }
-
-  playMusic(): void { this.isMusicOn = true; this.setCrowd(0); }
-  stopMusic(): void { this.isMusicOn = false; this.setCrowd(CROWD_IDLE); }
-
-  private setCrowd(level: number): void {
-    if (this.context) this.crowd.gain.setTargetAtTime(level, this.context.currentTime, 0.4);
-  }
-
-  /** Call every frame: schedules the menu tune slightly ahead of time. */
+  /** Call every frame: schedules the menu tune slightly ahead of time, or the birds in the garden. */
   update(): void {
-    if (!this.context || !this.isMusicOn) return;
-    this.nextNoteAt = Math.max(this.nextNoteAt, this.context.currentTime);
-    while (this.nextNoteAt < this.context.currentTime + 0.15) {
-      this.playMusicStep(this.nextNoteAt - this.context.currentTime);
+    if (!this.synth) return;
+    if (this.isMusicOn) this.keepMusicGoing(this.synth);
+    else this.letBirdsSing(this.synth);
+  }
+
+  private keepMusicGoing(synth: Synth): void {
+    this.nextNoteAt = Math.max(this.nextNoteAt, synth.now);
+    while (this.nextNoteAt < synth.now + 0.15) {
+      this.playMusicStep(synth, this.nextNoteAt - synth.now);
       this.nextNoteAt += BEAT;
     }
   }
 
-  private playMusicStep(delay: number): void {
+  private playMusicStep(synth: Synth, delay: number): void {
     const step = this.noteIndex % 16;
     const transpose = Math.floor(this.noteIndex / 32) % 2 ? 5 : 0;
     this.noteIndex += 1;
     const playNote = (note: number, wave: OscillatorType, volume: number): void => {
-      if (note) this.tone({ from: toFrequency(note + transpose), to: toFrequency(note + transpose), length: BEAT * 0.9, volume, wave, delay });
+      if (note) synth.tone({ from: toFrequency(note + transpose), to: toFrequency(note + transpose), length: BEAT * 0.9, volume, wave, delay });
     };
-    playNote(BASS[step]!, 'triangle', 0.35);
+    playNote(BASS[step]!, 'triangle', 0.3);
+    playNote(BASS[step]! && BASS[step]! + 12, 'square', 0.04);
     playNote(LEAD[step]!, 'square', 0.07);
-    if (step % 4 === 0) this.tone({ from: 130, to: 45, length: 0.12, volume: 0.5, wave: 'sine', delay });
-    this.hiss({ frequency: 7000, length: step % 4 === 2 ? 0.09 : 0.03, volume: 0.09, delay });
+    if (step % 4 === 0) synth.tone({ from: 160, to: 50, length: 0.12, volume: 0.4, wave: 'sine', delay });
+    synth.hiss({ frequency: 7000, length: step % 4 === 2 ? 0.09 : 0.03, volume: 0.09, delay });
+  }
+
+  private letBirdsSing(synth: Synth): void {
+    if (synth.now < this.nextBirdAt) return;
+    this.nextBirdAt = synth.now + between(BIRDSONG.shortestGap, BIRDSONG.longestGap);
+    const pitch = between(2600, 3900);
+    const volume = BIRDSONG.volume * between(0.5, 1);
+    const chirps = Math.round(between(2, 5));
+    for (let chirp = 0; chirp < chirps; chirp += 1) {
+      synth.tone({ from: pitch * between(0.9, 1.05), to: pitch * between(1.1, 1.35), length: 0.09, volume, delay: chirp * 0.13 });
+    }
   }
 
   react(match: Match): void {
-    for (const event of match.events) this.reactions[event.kind]?.(event);
+    if (!this.synth) return;
+    for (const event of match.events) this.reactions[event.kind]?.(this.synth, event);
   }
 
-  private readonly reactions: Partial<Record<EventKind, (event: MatchEvent) => void>> = {
-    whistle: () => this.whistle(0.25),
-    pass: () => this.tone({ from: 210, to: 110, length: 0.07, volume: 0.35 }),
-    shot: () => { this.tone({ from: 260, to: 60, length: 0.13, volume: 0.6 }); this.hiss({ frequency: 1500, length: 0.06, volume: 0.25 }); },
-    starShot: () => {
-      this.tone({ from: 200, to: 1500, length: 0.35, volume: 0.2, wave: 'sawtooth' });
-      this.tone({ from: 160, to: 35, length: 0.5, volume: 0.8, delay: 0.25 });
-      this.swell(0.2);
+  private readonly reactions: Partial<Record<EventKind, (synth: Synth, event: MatchEvent) => void>> = {
+    whistle: (synth) => whistle(synth, 0.25),
+    pass: (synth) => kick(synth, 0.45),
+    shot: (synth, { strength = 0.5 }) => kick(synth, 0.7 + strength * 0.3),
+    starShot: (synth) => {
+      synth.tone({ from: 300, to: 1800, length: 0.35, volume: 0.25, wave: 'sawtooth' });
+      synth.tone({ from: 420, to: 60, length: 0.5, volume: 0.9, wave: 'triangle', delay: 0.25 });
+      synth.hiss({ frequency: 1400, length: 0.4, volume: 0.8, delay: 0.25 });
+      this.shout('ooh', 0.6);
     },
-    bounce: (event) => this.tone({ from: 150, to: 80, length: 0.07, volume: 0.35 * Math.min(1, event.strength ?? 0.5) }),
-    post: () => { this.tone({ from: 880, to: 860, length: 0.35, volume: 0.25, wave: 'triangle' }); this.swell(0.16); },
-    hit: () => {
-      this.tone({ from: 120, to: 35, length: 0.2, volume: 0.8 });
-      this.hiss({ frequency: 700, length: 0.15, volume: 0.5 });
-      this.swell(0.11);
+    bounce: (synth, { strength = 0.5 }) => bounce(synth, Math.min(1, strength)),
+    post: (synth) => {
+      synth.tone({ from: 1240, to: 1220, length: 0.5, volume: 0.4, wave: 'triangle' });
+      synth.tone({ from: 2090, to: 2070, length: 0.25, volume: 0.2 });
+      this.shout('ooh', 0.7);
     },
-    slide: () => this.hiss({ frequency: 1100, length: 0.4, volume: 0.22 }),
-    whiff: () => this.hiss({ frequency: 2600, length: 0.1, volume: 0.1 }),
-    save: () => { this.tone({ from: 190, to: 90, length: 0.1, volume: 0.5 }); this.swell(0.17); },
-    gloves: () => this.hiss({ frequency: 900, length: 0.12, volume: 0.12 }),
-    goal: () => {
-      this.swell(CROWD_ROAR);
-      [60, 64, 67, 72].forEach((note, index) => this.tone({
+    hit: (synth) => {
+      synth.tone({ from: 380, to: 70, length: 0.18, volume: 0.9, wave: 'triangle' });
+      synth.hiss({ frequency: 1100, length: 0.13, volume: 1.2 });
+      synth.hiss({ frequency: 2800, length: 0.03, volume: 0.8 });
+      this.shout('ouch', 0.4);
+    },
+    slide: (synth) => synth.hiss({ frequency: 1700, length: 0.4, volume: 0.8 }),
+    whiff: (synth) => synth.hiss({ frequency: 2600, length: 0.12, volume: 0.3 }),
+    save: (synth) => {
+      synth.tone({ from: 420, to: 160, length: 0.1, volume: 0.7, wave: 'triangle' });
+      synth.hiss({ frequency: 1300, length: 0.07, volume: 0.9 });
+      this.shout('ooh', 0.6);
+    },
+    gloves: (synth) => synth.hiss({ frequency: 1500, length: 0.12, volume: 0.35 }),
+    goal: (synth) => {
+      this.cheer();
+      [60, 64, 67, 72].forEach((note, index) => synth.tone({
         from: toFrequency(note), to: toFrequency(note), length: 0.28, volume: 0.16, wave: 'square', delay: 0.15 + index * 0.13,
       }));
     },
-    crate: () => this.arpeggio([76, 83], 0.07),
-    pickup: () => this.arpeggio([72, 76, 79], 0.1),
-    itemUsed: () => this.tone({ from: 220, to: 900, length: 0.25, volume: 0.16, wave: 'sawtooth' }),
-    slip: () => this.tone({ from: 900, to: 180, length: 0.35, volume: 0.2, wave: 'triangle' }),
-    starReady: () => this.arpeggio([72, 79, 84, 88], 0.08),
-    goldenGoal: () => this.whistle(0.6),
-    matchOver: () => { this.whistle(0.2); this.whistle(0.7, 0.3); this.swell(CROWD_ROAR); },
+    crate: (synth) => arpeggio(synth, [76, 83], 0.1),
+    pickup: (synth) => arpeggio(synth, [72, 76, 79], 0.16),
+    itemUsed: (synth) => synth.tone({ from: 300, to: 1200, length: 0.25, volume: 0.22, wave: 'sawtooth' }),
+    slip: (synth) => synth.tone({ from: 1200, to: 300, length: 0.35, volume: 0.35, wave: 'triangle' }),
+    starReady: (synth) => arpeggio(synth, [72, 79, 84, 88], 0.14),
+    goldenGoal: (synth) => whistle(synth, 0.6),
+    matchOver: (synth) => {
+      whistle(synth, 0.2);
+      whistle(synth, 0.7, 0.3);
+      this.cheer();
+    },
   };
 
-  menuMove(): void { this.tone({ from: 440, to: 520, length: 0.05, volume: 0.1, wave: 'square' }); }
-  menuConfirm(): void { this.arpeggio([67, 74], 0.12); }
+  menuMove(): void { this.synth?.tone({ from: 440, to: 520, length: 0.05, volume: 0.12, wave: 'square' }); }
+  menuConfirm(): void { if (this.synth) arpeggio(this.synth, [67, 74], 0.14); }
 
-  private arpeggio(notes: readonly number[], volume: number): void {
-    notes.forEach((note, index) => this.tone({
-      from: toFrequency(note), to: toFrequency(note), length: 0.09, volume, wave: 'square', delay: index * 0.06,
-    }));
+  /** A goal is always cheered. */
+  private cheer(): void {
+    this.quietUntil = 0;
+    this.shout('cheer', 0.9);
   }
 
-  private whistle(length: number, delay = 0): void {
-    this.tone({ from: 2350, to: 2300, length, volume: 0.12, wave: 'square', delay });
-    this.tone({ from: 2480, to: 2420, length, volume: 0.09, wave: 'square', delay });
+  private shout(name: ShoutName, volume: number): void {
+    if (!this.synth || this.synth.now < this.quietUntil) return;
+    this.quietUntil = this.synth.now + REST_BETWEEN_SHOUTS;
+    this.synth.play(this.shouts.get(name)!, volume);
   }
+}
 
-  private swell(level: number): void {
-    if (!this.context) return;
-    const now = this.context.currentTime;
-    this.crowd.gain.cancelScheduledValues(now);
-    this.crowd.gain.setTargetAtTime(level, now, 0.06);
-    this.crowd.gain.setTargetAtTime(CROWD_IDLE, now + 0.5 + level * 6, 0.7);
-  }
+function renderAllShouts(): [ShoutName, Float32Array<ArrayBuffer>][] {
+  const random = new Random(Date.now());
+  return (Object.keys(SHOUTS) as ShoutName[]).map((name) => [name, renderShout(SHOUTS[name], SHOUT_SAMPLE_RATE, random)]);
+}
 
-  private tone({ from, to, length, volume, wave = 'sine', delay = 0 }: Tone): void {
-    if (!this.context) return;
-    const start = this.context.currentTime + delay;
-    const oscillator = this.context.createOscillator();
-    oscillator.type = wave;
-    oscillator.frequency.setValueAtTime(from, start);
-    oscillator.frequency.exponentialRampToValueAtTime(to, start + length);
-    oscillator.connect(this.envelope(start, length, volume));
-    oscillator.start(start);
-    oscillator.stop(start + length);
-  }
+/** Boot on ball: a thump, the slap of the leather and a click. `power` runs from 0 to 1. */
+function kick(synth: Synth, power: number): void {
+  synth.tone({ from: 460, to: 90, length: 0.14, volume: power * 1.5, wave: 'triangle' });
+  synth.hiss({ frequency: 1500, length: 0.07, volume: power * 2.4 });
+  synth.hiss({ frequency: 3200, length: 0.02, volume: power * 1.3 });
+}
 
-  private hiss({ frequency, length, volume, delay = 0 }: Hiss): void {
-    if (!this.context) return;
-    const start = this.context.currentTime + delay;
-    const source = this.context.createBufferSource();
-    source.buffer = this.noise;
-    const filter = this.context.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = frequency;
-    source.connect(filter).connect(this.envelope(start, length, volume));
-    source.start(start, Math.random());
-    source.stop(start + length);
-  }
+function bounce(synth: Synth, strength: number): void {
+  synth.tone({ from: 330, to: 170, length: 0.08, volume: 0.9 * strength, wave: 'triangle' });
+  synth.hiss({ frequency: 1000, length: 0.04, volume: 1.2 * strength });
+}
 
-  private envelope(start: number, length: number, volume: number): GainNode {
-    const gain = this.context!.createGain();
-    gain.gain.setValueAtTime(Math.max(0.0001, volume), start);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
-    gain.connect(this.master);
-    return gain;
-  }
+function whistle(synth: Synth, length: number, delay = 0): void {
+  synth.tone({ from: 2350, to: 2300, length, volume: 0.2, wave: 'square', delay });
+  synth.tone({ from: 2480, to: 2420, length, volume: 0.15, wave: 'square', delay });
+}
+
+function arpeggio(synth: Synth, notes: readonly number[], volume: number): void {
+  notes.forEach((note, index) => synth.tone({
+    from: toFrequency(note), to: toFrequency(note), length: 0.09, volume, wave: 'square', delay: index * 0.06,
+  }));
 }

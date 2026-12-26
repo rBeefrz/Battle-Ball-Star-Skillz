@@ -24,6 +24,7 @@ The match, now drawn in real-time 3D.
 - In two-player games the camera pulls back to keep both people in the picture
 - A How to play screen, a proper pause menu, and short tips the first time each one is useful
 - Phones and tablets: a thumb stick, touch buttons, bigger menus and automatic pausing
+- New sound: punchier kicks and tackles that carry on phone speakers, cheering voices, clapping and birdsong
 - A lower wall on the near side, so it no longer hides legs or the ball
 
 | | |
