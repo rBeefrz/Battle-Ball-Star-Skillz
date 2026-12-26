@@ -24,7 +24,7 @@ function choosePose(action: Action): Pose {
   if (action.stance === 'down') return flatOut(action.time);
   if (action.stance === 'dive') return diving(action);
   if (action.stance === 'lunge') return charging(action.time);
-  if (action.isCelebrating) return cheering(action.time);
+  if (action.celebratingFor > 0) return cheering(action.time);
   const pose = action.speed > 12 ? running(action) : standing(action.time);
   if (action.isReaching) spreadArms(pose);
   if (action.charge > 0) windUp(pose, action.charge);
@@ -111,5 +111,5 @@ function toFrame(pose: Pose): BodyFrame {
 /** Recorded movement where we have it, hand-made poses everywhere else. */
 export function animate(figure: Bobblehead, action: Action, seconds: number): void {
   if (action.stance === 'frozen') return;
-  easeInto(figure, recordedFrame(action) ?? toFrame(choosePose(action)), seconds);
+  easeInto(figure, recordedFrame(action, figure.mannerisms) ?? toFrame(choosePose(action)), seconds);
 }

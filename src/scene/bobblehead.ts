@@ -4,6 +4,7 @@ import {
 import type { Character, Kit } from '../data/teams.ts';
 import { shade } from '../render/canvas.ts';
 import { buildHead, HEAD_LIFT } from './head.ts';
+import { type Mannerisms, mannerismsOf } from './mannerisms.ts';
 import { assemble, part } from './parts.ts';
 import { HEAD_RADIUS } from './skull.ts';
 import { shirtTexture } from './textures.ts';
@@ -31,6 +32,7 @@ export class Bobblehead {
   readonly standingHeight: number;
   readonly legLength: number;
   readonly girth: number;
+  readonly mannerisms: Mannerisms;
   /** Fat parts along the spine, as heights above the hips, that must stay out of the ground. */
   readonly bulk: readonly { alongSpine: number; radius: number }[];
 
@@ -46,6 +48,7 @@ export class Bobblehead {
     this.legs = [buildLeg(outfit, measures, -1), buildLeg(outfit, measures, 1)];
 
     this.girth = girth;
+    this.mannerisms = mannerismsOf(outfit.character.id);
     this.bulk = [
       { alongSpine: 0, radius: 5.6 * girth },
       { alongSpine: measures.torso * 0.6, radius: 6 * girth },

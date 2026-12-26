@@ -10,14 +10,31 @@ const SOURCE = 'art/source';
 const OUTPUT = `${SOURCE}/motion.json`;
 const FRAMES_PER_SECOND = 30;
 
-/** Which download plays which part. `travels` clips lose their sideways movement, because the match moves the player. */
+/**
+ * Which download plays which part. `travels` clips lose their sideways movement, because the match moves the player.
+ * `sway` below 1 calms the rocking of the body, which big heads exaggerate.
+ */
 const CLIPS = {
-  run: { file: 'Jog Forward', travels: true },
-  kick: { file: 'Soccer Pass', travels: false },
+  jog: { file: 'Jog Forward', travels: true },
+  run: { file: 'Running', travels: true },
+  sprint: { file: 'Fast Run', travels: true },
+  plod: { file: 'Slow Run', travels: true },
+  hobble: { file: 'Injured Run', travels: true, sway: 0.3 },
+  swagger: { file: 'Drunk Run Forward', travels: true },
+  pass: { file: 'Soccer Pass', travels: false },
+  strike: { file: 'Strike Foward Jog', travels: true },
   slide: { file: 'Soccer Tackle 2', travels: true },
   flattened: { file: 'Soccer Tackle', travels: true },
+  faceplant: { file: 'Fall Flat', travels: true },
+  trip: { file: 'Soccer Trip', travels: true },
+  keeperIdle: { file: 'Goalkeeper Idle', travels: false },
+  catch: { file: 'Goalkeeper Catch', travels: true },
+  throw: { file: 'Throw In', travels: true },
   dive: { file: 'Goalkeeper Diving Save', travels: true },
   cheer: { file: 'Victory Idle', travels: false },
+  backflip: { file: 'Backflip', travels: false },
+  chickenDance: { file: 'Chicken Dance', travels: false },
+  hipHop: { file: 'Step Hip Hop Dance', travels: true },
 };
 
 /** Our joints in the order they are stored. `points` names the bone's far end, for limbs that hang down at rest. */
@@ -66,7 +83,20 @@ function sampleJoints(bone, rest) {
   });
 }
 
-async function bake({ file, travels }, path) {
+/** Draws the pelvis and spine towards their average turn over the whole clip. */
+function calmBody(frames, sway) {
+  for (const first of [0, 4]) {
+    const turns = frames.map((frame) => new Quaternion().fromArray(frame.turns, first));
+    const sum = turns.reduce((total, turn) => {
+      const sign = Math.sign(turn.dot(turns[0])) || 1;
+      return total.map((value, index) => value + sign * turn.toArray()[index]);
+    }, [0, 0, 0, 0]);
+    const average = new Quaternion(...sum).normalize();
+    frames.forEach((frame, index) => frame.turns.splice(first, 4, ...average.clone().slerp(turns[index], sway).toArray().map(round)));
+  }
+}
+
+async function bake({ file, travels, sway = 1 }, path) {
   const bytes = await readFile(path);
   const skeleton = new FBXLoader().parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
   const [animation] = skeleton.animations;
@@ -85,6 +115,7 @@ async function bake({ file, travels }, path) {
     const hips = bone('Hips').getWorldPosition(new Vector3()).divideScalar(hipHeight);
     return { hips: [travels ? 0 : hips.x, hips.y, travels ? 0 : hips.z].map(round), turns: sampleJoints(bone, rest) };
   });
+  if (sway < 1) calmBody(frames, sway);
   return { duration: animation.duration, frames };
 }
 

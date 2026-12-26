@@ -1,14 +1,29 @@
-import type { Action } from './action.ts';
+import type { Action, Fall, Kick } from './action.ts';
 import type { BodyFrame } from './bodyFrame.ts';
+import type { Mannerisms } from './mannerisms.ts';
 import { type ClipName, clipNamed, frameAt, mirrored } from './motion.ts';
 
 /** Which moment of which recording to show. */
 interface Cue { clip: ClipName; time: number; isMirrored?: boolean }
 
 /** Moments within the recordings, in seconds. */
-const KICK = { windUp: 0.27, cocked: 0.42, strike: 0.56, finish: 1.0, length: 0.36 };
+const KICKS: Record<Kick, { clip: ClipName; strike: number; finish: number; length: number }> = {
+  pass: { clip: 'pass', strike: 0.56, finish: 1.0, length: 0.36 },
+  strike: { clip: 'strike', strike: 0.42, finish: 1.08, length: 0.5 },
+  throw: { clip: 'throw', strike: 1.3, finish: 2.1, length: 0.5 },
+};
+const WIND_UP = { start: 0.12, cocked: 0.32 };
 const SLIDE = { start: 0.72, stretched: 1.14, slowing: 1.4, standing: 2.7, holdShare: 0.4 };
-const FALL = { start: 0.3, landed: 1.0, getUp: 1.45, standing: 2.25, pace: 1.7, getUpLength: 0.45 };
+const GET_UP_LENGTH = 0.45;
+/** Lying on their front they get up the way they went down, so there `standing` comes before `getUp`. */
+const FALLS: Record<Fall, { clip: ClipName; start: number; landed: number; getUp: number; standing: number; pace: number }> = {
+  backwards: { clip: 'flattened', start: 0.3, landed: 1.0, getUp: 1.45, standing: 2.25, pace: 1.7 },
+  faceplant: { clip: 'faceplant', start: 0.45, landed: 2.1, getUp: 1.0, standing: 0.62, pace: 1.8 },
+  trip: { clip: 'trip', start: 0.2, landed: 1.2, getUp: 0.75, standing: 0.3, pace: 1.5 },
+};
+const CATCH = { start: 0.42, held: 1.27, length: 0.4 };
+/** Recordings that hold more than one full stride. */
+const STRIDES_RECORDED: Partial<Record<ClipName, number>> = { swagger: 2 };
 const DIVE = { start: 0.42, stretched: 1.0, landed: 1.6, standing: 3.1 };
 const DIVE_LENGTH = 0.42;
 const SLIDE_LENGTH = 0.2;
@@ -17,27 +32,28 @@ const MOVING = 12;
 const between = (from: number, to: number, share: number): number => from + (to - from) * Math.min(1, Math.max(0, share));
 
 /** Undefined when this action has no recording; the caller then falls back on the built-in poses. */
-export function recordedFrame(action: Action): BodyFrame | undefined {
-  const cue = chooseCue(action);
+export function recordedFrame(action: Action, mannerisms: Mannerisms): BodyFrame | undefined {
+  const cue = chooseCue(action, mannerisms);
   const clip = cue && clipNamed(cue.clip);
   if (!clip) return undefined;
   const frame = frameAt(clip, cue.time);
   return cue.isMirrored ? mirrored(frame) : frame;
 }
 
-function chooseCue(action: Action): Cue | undefined {
+function chooseCue(action: Action, mannerisms: Mannerisms): Cue | undefined {
   switch (action.stance) {
     case 'down': return falling(action);
     case 'dive': return { clip: 'dive', time: between(DIVE.start, DIVE.stretched, action.sinceStance / DIVE_LENGTH), isMirrored: action.diveSide > 0 };
     case 'lunge': return { clip: 'slide', time: between(SLIDE.start, SLIDE.stretched, action.sinceStance / SLIDE_LENGTH) };
     case 'recover': return gettingUp(action);
-    default: return onTheirFeet(action);
+    default: return onTheirFeet(action, mannerisms);
   }
 }
 
-function falling({ sinceStance, stanceLeft }: Action): Cue {
-  if (stanceLeft < FALL.getUpLength) return { clip: 'flattened', time: between(FALL.standing, FALL.getUp, stanceLeft / FALL.getUpLength) };
-  return { clip: 'flattened', time: Math.min(FALL.landed, FALL.start + sinceStance * FALL.pace) };
+function falling({ fall, sinceStance, stanceLeft }: Action): Cue {
+  const { clip, start, landed, getUp, standing, pace } = FALLS[fall];
+  if (stanceLeft < GET_UP_LENGTH) return { clip, time: between(standing, getUp, stanceLeft / GET_UP_LENGTH) };
+  return { clip, time: Math.min(landed, start + sinceStance * pace) };
 }
 
 function gettingUp({ previousStance, diveSide, sinceStance, stanceLeft }: Action): Cue {
@@ -48,14 +64,31 @@ function gettingUp({ previousStance, diveSide, sinceStance, stanceLeft }: Action
   return { clip: 'slide', time: between(SLIDE.slowing, SLIDE.standing, (progress - SLIDE.holdShare) / (1 - SLIDE.holdShare)) };
 }
 
-function onTheirFeet(action: Action): Cue | undefined {
-  if (action.isCelebrating) return { clip: 'cheer', time: loop('cheer', action.time) };
-  if (action.sinceKick < KICK.length) return { clip: 'kick', time: between(KICK.strike, KICK.finish, action.sinceKick / KICK.length) };
-  if (action.speed > MOVING) return { clip: 'run', time: loopShare('run', action.strides) };
-  if (action.charge > 0) return { clip: 'kick', time: between(KICK.windUp, KICK.cocked, action.charge) };
+function onTheirFeet(action: Action, mannerisms: Mannerisms): Cue | undefined {
+  if (action.celebratingFor > 0) return celebrating(action, mannerisms);
+  if (action.sinceKick < KICKS[action.kick].length) return kicking(action);
+  if (action.speed > MOVING) return running(action, mannerisms);
+  if (action.holdingFor > 0) return { clip: 'catch', time: between(CATCH.start, CATCH.held, action.holdingFor / CATCH.length) };
+  if (action.charge > 0) return { clip: 'strike', time: between(WIND_UP.start, WIND_UP.cocked, action.charge) };
+  if (action.isKeeper) return { clip: 'keeperIdle', time: action.time % lengthOf('keeperIdle') };
   return undefined;
 }
 
+/** Their own party piece once, then arms aloft until the restart. */
+function celebrating({ celebratingFor }: Action, { celebration }: Mannerisms): Cue {
+  if (celebratingFor < lengthOf(celebration)) return { clip: celebration, time: celebratingFor };
+  return { clip: 'cheer', time: celebratingFor % lengthOf('cheer') };
+}
+
+function kicking({ kick, sinceKick }: Action): Cue {
+  const { clip, strike, finish, length } = KICKS[kick];
+  return { clip, time: between(strike, finish, sinceKick / length) };
+}
+
+function running({ isSprinting, strides }: Action, { jog, sprint }: Mannerisms): Cue {
+  const clip = isSprinting ? sprint : jog;
+  const rounds = strides / (STRIDES_RECORDED[clip] ?? 1);
+  return { clip, time: (rounds % 1) * lengthOf(clip) };
+}
+
 const lengthOf = (name: ClipName): number => clipNamed(name)?.duration ?? 1;
-const loop = (name: ClipName, time: number): number => time % lengthOf(name);
-const loopShare = (name: ClipName, rounds: number): number => (rounds % 1) * lengthOf(name);

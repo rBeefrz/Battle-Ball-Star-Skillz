@@ -8,10 +8,10 @@ import { type Effects, MAX_PARTICLES } from '../render/effects.ts';
 import { drawItemIcon } from '../render/icons.ts';
 import { attackDirection, bodyScale } from '../sim/queries.ts';
 import { GOAL, ITEM, PITCH, STAR_SHOT } from '../sim/tuning.ts';
-import type { Crate, ItemKind, Match, Player, Stance, TeamSide } from '../sim/types.ts';
+import type { Crate, EventKind, ItemKind, Match, Player, Stance, TeamSide } from '../sim/types.ts';
 import { Bobblehead } from './bobblehead.ts';
 import { headingOf, toWorld } from './coordinates.ts';
-import type { Action } from './action.ts';
+import type { Action, Fall, Kick } from './action.ts';
 import { animate } from './poser.ts';
 import type { Stage } from './stage.ts';
 import { ballTexture, brickTexture } from './textures.ts';
@@ -20,12 +20,15 @@ export const PAD_COLORS = ['#ffe14a', '#5fe3ff'];
 const BALL_RADIUS = 6;
 const CAMERA = { distance: 560, pitch: 0.75, follow: 5, lead: 0.24, aimHeight: 14 };
 const TURN_SPEED = 14;
+const KICK_EVENTS: Partial<Record<EventKind, Kick>> = { pass: 'pass', shot: 'strike', starShot: 'strike' };
+const FORWARD_FALLS: readonly Fall[] = ['faceplant', 'trip'];
 const SIDES: readonly TeamSide[] = ['home', 'away'];
 
 /** Each player has two outfits ready, so that going in goal is an instant change. */
 interface Actor {
   body: Group; outfield: Bobblehead; keeper: Bobblehead; ring: Mesh; ice: Mesh;
-  strides: number; sinceKick: number; stance: Stance; previousStance: Stance; sinceStance: number; diveSide: number;
+  strides: number; sinceKick: number; kick: Kick; fall: Fall; falls: number; celebratingFor: number; holdingFor: number;
+  stance: Stance; previousStance: Stance; sinceStance: number; diveSide: number;
 }
 
 const flatMaterial = (color: string, opacity = 1): MeshBasicMaterial =>
@@ -85,7 +88,10 @@ export class MatchScene {
     body.rotation.y = headingOf(player.facing);
     body.add(outfield.root, keeper.root, ice);
     this.group.add(body, ring);
-    return { body, outfield, keeper, ring, ice, strides: 0, sinceKick: Infinity, stance: 'active', previousStance: 'active', sinceStance: 0, diveSide: 0 };
+    return {
+      body, outfield, keeper, ring, ice, strides: 0, sinceKick: Infinity, kick: 'pass', fall: 'backwards', falls: 0, celebratingFor: 0, holdingFor: 0,
+      stance: 'active', previousStance: 'active', sinceStance: 0, diveSide: 0,
+    };
   }
 
   private createBall(): Mesh {
@@ -110,9 +116,12 @@ export class MatchScene {
 
   /** Call once per simulation step: kicks are events, so they must not be missed. */
   noticeKicks(match: Match): void {
-    const wasKicked = match.events.some(({ kind }) => kind === 'pass' || kind === 'shot' || kind === 'starShot');
-    const kicker = match.ball.lastKickerId === undefined ? undefined : this.actors.get(match.ball.lastKickerId);
-    if (wasKicked && kicker) kicker.sinceKick = 0;
+    const kick = match.events.map(({ kind }) => KICK_EVENTS[kind]).find((found) => found !== undefined);
+    const kicker = match.players.find(({ id }) => id === match.ball.lastKickerId);
+    if (!kick || !kicker) return;
+    const actor = this.actors.get(kicker.id)!;
+    actor.sinceKick = 0;
+    actor.kick = kicker.isKeeper && kick === 'pass' ? 'throw' : kick;
   }
 
   update(match: Match, effects: Effects, seconds: number): void {
@@ -136,11 +145,13 @@ export class MatchScene {
     actor.sinceKick += seconds;
     this.followStance(actor, player, seconds);
     const isCelebrating = match.phase === 'goal' && player.side === match.lastScoringSide;
+    actor.celebratingFor = isCelebrating ? actor.celebratingFor + seconds : 0;
+    actor.holdingFor = player.isKeeper && match.ball.ownerId === player.id ? actor.holdingFor + seconds : 0;
 
     body.position.copy(toWorld(player.position));
     body.scale.setScalar(bodyScale(player));
     this.turnTowards(body, isCelebrating ? 0 : headingOf(player.facing), seconds);
-    animate(figure, this.describe(match, player, actor, isCelebrating), seconds);
+    animate(figure, this.describe(match, player, actor), seconds);
 
     ice.visible = player.stance === 'frozen';
     const isBlinking = player.protection > 0 && player.stance === 'active' && Math.floor(this.time * 14) % 2 === 0;
@@ -149,10 +160,11 @@ export class MatchScene {
     this.updateRing(match, player, ring);
   }
 
-  private describe(match: Match, player: Player, actor: Actor, isCelebrating: boolean): Action {
-    const { stance, previousStance, sinceStance, strides, sinceKick, diveSide } = actor;
+  private describe(match: Match, player: Player, actor: Actor): Action {
+    const { stance, previousStance, sinceStance, strides, sinceKick, kick, fall, celebratingFor, holdingFor, diveSide } = actor;
     return {
-      stance, previousStance, sinceStance, strides, sinceKick, diveSide, isCelebrating,
+      stance, previousStance, sinceStance, strides, sinceKick, kick, fall, celebratingFor, holdingFor, diveSide,
+      isSprinting: player.isSprinting, isKeeper: player.isKeeper,
       stanceLeft: player.stanceTime, speed: magnitude(player.velocity), charge: player.charge,
       isReaching: player.isKeeper && match.ball.isShot, time: this.time + player.id,
     };
@@ -164,7 +176,15 @@ export class MatchScene {
     actor.previousStance = actor.stance;
     actor.stance = player.stance;
     actor.sinceStance = 0;
+    if (player.stance === 'down') this.chooseFall(actor, player);
     if (player.stance === 'dive') actor.diveSide = Math.sign(-Math.sin(headingOf(player.facing)) * player.velocity.y);
+  }
+
+  /** Pushed from behind they go down on their face, otherwise on their back. */
+  private chooseFall(actor: Actor, { velocity, facing }: Player): void {
+    actor.falls += 1;
+    const isPushedForwards = velocity.x * facing.x + velocity.y * facing.y > 0;
+    actor.fall = isPushedForwards ? FORWARD_FALLS[actor.falls % FORWARD_FALLS.length]! : 'backwards';
   }
 
   private turnTowards(body: Group, heading: number, seconds: number): void {

@@ -11,7 +11,9 @@ The match, now drawn in real-time 3D.
 - Two new teams, the Hedge Hoppers and the Gate Crashers, replace the original four
 - Smaller goals and no fixed keepers: the first player into their own box goes in goal, with keeper kit and gloves
 - Characters sculpted to match their design sheets: hair, faces, kits and boots
-- Optional Mixamo movement for running, kicking, sliding, falling, diving and cheering (local builds only)
+- Optional Mixamo movement (local builds only): each player has their own run and celebration, shots differ from passes,
+  and falls depend on which side the hit came from
+- Keepers hold the ball in their gloves and throw it out
 - Animated running, kicking, shoulder charges, falls, dives and celebrations
 
 | | |

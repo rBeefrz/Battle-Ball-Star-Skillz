@@ -1,5 +1,8 @@
 import type { Stance } from '../sim/types.ts';
 
+export type Kick = 'pass' | 'strike' | 'throw';
+export type Fall = 'backwards' | 'faceplant' | 'trip';
+
 /** What a figure is doing right now, in terms the animation understands. */
 export interface Action {
   stance: Stance;
@@ -9,17 +12,24 @@ export interface Action {
   speed: number;
   /** Full running strides taken so far; the part after the point drives the legs. */
   strides: number;
+  isSprinting: boolean;
   charge: number;
   /** Seconds since the last kick. */
   sinceKick: number;
-  isCelebrating: boolean;
+  kick: Kick;
+  fall: Fall;
+  /** Seconds spent celebrating; 0 when there is nothing to celebrate. */
+  celebratingFor: number;
+  isKeeper: boolean;
   isReaching: boolean;
+  /** Seconds a keeper has had the ball in their hands; 0 without it. */
+  holdingFor: number;
   /** Which way a keeper dives: -1 to their own right, 1 to their left. */
   diveSide: number;
   time: number;
 }
 
 export const AT_EASE: Action = {
-  stance: 'active', previousStance: 'active', sinceStance: 0, stanceLeft: 0, speed: 0, strides: 0, charge: 0, sinceKick: Infinity,
-  isCelebrating: false, isReaching: false, diveSide: 0, time: 0,
+  stance: 'active', previousStance: 'active', sinceStance: 0, stanceLeft: 0, speed: 0, strides: 0, isSprinting: false, charge: 0, sinceKick: Infinity,
+  kick: 'pass', fall: 'backwards', celebratingFor: 0, isKeeper: false, isReaching: false, holdingFor: 0, diveSide: 0, time: 0,
 };

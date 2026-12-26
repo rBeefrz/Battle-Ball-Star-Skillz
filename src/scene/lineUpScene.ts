@@ -7,6 +7,7 @@ import type { Stage } from './stage.ts';
 
 const SPACING = 40;
 const LINE_Z = -120;
+const SOLO_LENGTH = 2.3;
 
 /** The title picture: two teams posing in front of the garden wall. */
 export class LineUpScene {
@@ -33,8 +34,8 @@ export class LineUpScene {
 
   update(time: number, seconds: number): void {
     this.figures.forEach((figure, index) => {
-      const turnToCheer = Math.floor(time / 1.6) % this.figures.length === index;
-      animate(figure, { ...AT_EASE, isCelebrating: turnToCheer, time: time + index * 0.7 }, seconds);
+      const turnToCheer = Math.floor(time / SOLO_LENGTH) % this.figures.length === index;
+      animate(figure, { ...AT_EASE, celebratingFor: turnToCheer ? time % SOLO_LENGTH : 0, time: time + index * 0.7 }, seconds);
     });
     const sway = Math.sin(time * 0.25) * 26;
     this.stage.look(new Vector3(sway, 74, 215), new Vector3(sway * 0.2, 53, LINE_Z));

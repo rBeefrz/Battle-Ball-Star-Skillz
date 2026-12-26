@@ -2,7 +2,12 @@ import { Quaternion, Vector3 } from 'three';
 import recorded from 'virtual:motion';
 import type { BodyFrame, LimbTurn } from './bodyFrame.ts';
 
-export type ClipName = 'run' | 'kick' | 'slide' | 'flattened' | 'dive' | 'cheer';
+export type ClipName =
+  | 'jog' | 'run' | 'sprint' | 'plod' | 'hobble' | 'swagger'
+  | 'pass' | 'strike' | 'throw' | 'slide'
+  | 'flattened' | 'faceplant' | 'trip'
+  | 'keeperIdle' | 'catch' | 'dive'
+  | 'cheer' | 'backflip' | 'chickenDance' | 'hipHop';
 
 /** `turns` holds four numbers per joint, in the order written by tools/bakeMotion.mjs. */
 interface RecordedFrame { hips: [number, number, number]; turns: number[] }
