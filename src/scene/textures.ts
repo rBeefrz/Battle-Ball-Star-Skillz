@@ -204,6 +204,17 @@ export const shirtTexture = (kit: Kit, skin: string): CanvasTexture => paint(SHI
   paintCollar(ctx, kit.trim, skin);
 });
 
+/** Uneven muddy streaks that thin out at both ends and along the edges. */
+export const skidTexture = (): CanvasTexture => paint(64, 256, (ctx) => {
+  const random = new Random(21);
+  for (let streak = 0; streak < 46; streak += 1) {
+    const fromMiddle = random.between(-1, 1) * random.next();
+    const length = random.between(70, 230) * (1 - Math.abs(fromMiddle) * 0.5);
+    ctx.fillStyle = random.pick(['rgba(84,60,32,0.3)', 'rgba(110,80,46,0.28)', 'rgba(60,72,30,0.25)']);
+    ctx.fillRect(32 + fromMiddle * 28, random.between(0, 256 - length), random.between(2, 6), length);
+  }
+});
+
 export const ballTexture = (): CanvasTexture => paint(256, 128, (ctx) => {
   ctx.fillStyle = '#fbfbf7';
   ctx.fillRect(0, 0, 256, 128);

@@ -4,7 +4,7 @@ import type { BodyFrame, LimbTurn } from './bodyFrame.ts';
 
 export type ClipName =
   | 'jog' | 'run' | 'sprint' | 'plod' | 'hobble' | 'swagger'
-  | 'pass' | 'strike' | 'throw' | 'slide'
+  | 'pass' | 'strike' | 'throw' | 'slide' | 'heavySlide'
   | 'flattened' | 'faceplant' | 'trip'
   | 'keeperIdle' | 'catch' | 'dive'
   | 'cheer' | 'backflip' | 'chickenDance' | 'hipHop';

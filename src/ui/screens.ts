@@ -157,7 +157,7 @@ export class SetupScreen implements Screen {
       const text = `P${pad + 1}: ${move} MOVE  ${key('pass')} PASS/SWITCH  ${key('shoot')} SHOOT/HIT  ${key('item')} ITEM  ${key('turbo')} TURBO`;
       drawText(ctx, text, VIEW.width / 2, 312 + pad * 13, { align: 'center', outline: INK });
     });
-    drawText(ctx, 'RUN INTO YOUR OWN BOX TO GO IN GOAL. STEER AFTER SHOOTING TO BEND IT. M = MUTE', VIEW.width / 2, 342, { align: 'center', color: '#ffe14a', outline: INK });
+    drawText(ctx, 'TURBO + HIT = SLIDE TACKLE. OWN BOX = GO IN GOAL. STEER AFTER SHOOTING TO BEND IT. M = MUTE', VIEW.width / 2, 342, { align: 'center', color: '#ffe14a', outline: INK });
   }
 }
 
@@ -204,7 +204,7 @@ export class MatchScreen implements Screen {
       this.unspentTime -= STEP;
       stepMatch(this.match, this.services.input.readPads(this.match.controllers.length));
       this.effects.react(this.match);
-      this.scene.noticeKicks(this.match);
+      this.scene.noticeEvents(this.match);
       this.services.sound.react(this.match);
     }
     this.scene.update(this.match, this.effects, seconds);

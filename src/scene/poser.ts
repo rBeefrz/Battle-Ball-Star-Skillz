@@ -24,6 +24,7 @@ function choosePose(action: Action): Pose {
   if (action.stance === 'down') return flatOut(action.time);
   if (action.stance === 'dive') return diving(action);
   if (action.stance === 'lunge') return charging(action.time);
+  if (action.stance === 'slide') return slidingTackle(action.time);
   if (action.celebratingFor > 0) return cheering(action.time);
   const pose = action.speed > 12 ? running(action) : standing(action.time);
   if (action.isReaching) spreadArms(pose);
@@ -107,6 +108,13 @@ function toFrame(pose: Pose): BodyFrame {
     arms: [arm(0), arm(1)], legs: [leg(0), leg(1)], hips: new Vector3(0, 1 + pose.hop / TYPICAL_LEG, 0),
   };
 }
+
+const slidingTackle = (time: number): Pose => ({
+  ...standing(time),
+  fall: -1.05, lean: 0.35, nod: 0.4,
+  hips: [-0.5, 0.1], knees: [0.05, 1.3],
+  shoulders: [0.5, 0.3], armSpread: [0.7, 1], elbows: [-0.3, -0.5],
+});
 
 /** Recorded movement where we have it, hand-made poses everywhere else. */
 export function animate(figure: Bobblehead, action: Action, seconds: number): void {

@@ -3,7 +3,7 @@ import { vec } from '../core/vec.ts';
 import type { Character } from '../data/teams.ts';
 import { decideIntent } from './ai.ts';
 import { settleInNet, stepBall } from './ball.ts';
-import { resolveContacts, startHit } from './contact.ts';
+import { resolveContacts, startBarge, startSlide } from './contact.ts';
 import { controllerOf, createControllers, followBall, IDLE_PAD, readController } from './controllers.ts';
 import { stepItems, useItem } from './items.ts';
 import { assignKeepers, mustGuardGoal } from './goalkeeping.ts';
@@ -149,7 +149,8 @@ function intentFor(match: Match, player: Player, pads: readonly PadState[]): Int
 function obey(match: Match, player: Player, command: Command): void {
   switch (command.kind) {
     case 'none': return;
-    case 'hit': return player.isKeeper ? diveAcross(match, player) : startHit(match, player);
+    case 'hit': return player.isKeeper ? diveAcross(match, player) : startBarge(match, player);
+    case 'slide': return player.isKeeper ? diveAcross(match, player) : startSlide(match, player);
     case 'item': return useItem(match, player);
     case 'shoot': return shoot(match, player, command.charge, command.aimY);
     case 'pass':

@@ -1,13 +1,14 @@
 import { add, approach, clamp, limitLength, magnitude, normalize, scale, type Vec, vec } from '../core/vec.ts';
 import { bodyScale, hasBall } from './queries.ts';
 import type { Intent, Match, Player, Stance } from './types.ts';
-import { HIT, KEEPER, PITCH, RUN, STEP } from './tuning.ts';
+import { BARGE, KEEPER, PITCH, RUN, SLIDE, STEP } from './tuning.ts';
 
 const EDGE_MARGIN = 9;
 
 const NEXT_STANCE: Record<Stance, { stance: Stance; time: number }> = {
   active: { stance: 'active', time: 0 },
-  lunge: { stance: 'recover', time: HIT.recovery },
+  lunge: { stance: 'recover', time: BARGE.recoveryAfterMiss },
+  slide: { stance: 'recover', time: SLIDE.recoveryAfterMiss },
   recover: { stance: 'active', time: 0 },
   down: { stance: 'active', time: 0 },
   dive: { stance: 'recover', time: KEEPER.recovery },
@@ -57,7 +58,8 @@ export function runTowards(player: Player, desiredVelocity: Vec): void {
 
 function slideToHalt(player: Player): void {
   if (player.stance === 'lunge' || player.stance === 'dive') return;
-  player.velocity = approach(player.velocity, vec(0, 0), RUN.slideFriction * STEP);
+  const friction = player.stance === 'slide' ? SLIDE.friction : RUN.slideFriction;
+  player.velocity = approach(player.velocity, vec(0, 0), friction * STEP);
 }
 
 export function advance(player: Player): void {

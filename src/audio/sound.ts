@@ -113,6 +113,7 @@ export class Sound {
       this.hiss({ frequency: 700, length: 0.15, volume: 0.5 });
       this.swell(0.11);
     },
+    slide: () => this.hiss({ frequency: 1100, length: 0.4, volume: 0.22 }),
     whiff: () => this.hiss({ frequency: 2600, length: 0.1, volume: 0.1 }),
     save: () => { this.tone({ from: 190, to: 90, length: 0.1, volume: 0.5 }); this.swell(0.17); },
     gloves: () => this.hiss({ frequency: 900, length: 0.12, volume: 0.12 }),

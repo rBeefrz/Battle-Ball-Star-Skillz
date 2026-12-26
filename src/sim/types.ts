@@ -6,7 +6,7 @@ export type TeamSide = 'home' | 'away';
 export type ItemKind = 'fireball' | 'titan' | 'shrink' | 'freeze' | 'slick' | 'magnet' | 'brick';
 export type Difficulty = 'rookie' | 'pro' | 'legend';
 export type Phase = 'kickoff' | 'play' | 'goal' | 'over';
-export type Stance = 'active' | 'lunge' | 'recover' | 'down' | 'dive' | 'frozen';
+export type Stance = 'active' | 'lunge' | 'slide' | 'recover' | 'down' | 'dive' | 'frozen';
 export type ShotEffect = 'none' | 'fire' | StarSkill;
 
 export interface PadState {
@@ -22,6 +22,7 @@ export type Command =
   | { kind: 'pass'; aim: Vec }
   | { kind: 'shoot'; charge: number; aimY: number }
   | { kind: 'hit' }
+  | { kind: 'slide' }
   | { kind: 'item' };
 
 export interface Intent { move: Vec; turbo: boolean; command: Command }
@@ -99,7 +100,7 @@ export interface Crate { position: Vec; item: ItemKind; life: number }
 export interface Slick { position: Vec; side: TeamSide; life: number }
 
 export type EventKind =
-  | 'whistle' | 'pass' | 'shot' | 'starShot' | 'bounce' | 'post' | 'hit' | 'whiff' | 'steal' | 'save' | 'gloves'
+  | 'whistle' | 'pass' | 'shot' | 'starShot' | 'bounce' | 'post' | 'hit' | 'whiff' | 'slide' | 'steal' | 'save' | 'gloves'
   | 'goal' | 'crate' | 'pickup' | 'itemUsed' | 'slip' | 'starReady' | 'goldenGoal' | 'matchOver';
 
 export interface MatchEvent {

@@ -13,7 +13,8 @@ The match, now drawn in real-time 3D.
 - Mixamo movement: each player has their own run and celebration, shots differ from passes,
   and falls depend on which side the hit came from
 - Keepers hold the ball in their gloves and throw it out
-- Sliding tackles replace shoulder charges, and Wily limps for a moment after a knock
+- Two tackles: a quick shoulder barge, or a long, risky slide with turbo held
+- Wily limps for a moment after a knock
 
 | | |
 |---|---|

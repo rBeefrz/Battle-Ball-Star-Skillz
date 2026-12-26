@@ -12,9 +12,29 @@ export const RUN = {
 };
 
 export const HIT = {
-  duration: 0.2, speed: 300, sprintBonus: 60, reach: 22, recovery: 0.48,
+  reach: 22,
   baseStun: 0.75, stunPerPower: 0.09, knockback: 210, getUpProtection: 0.8, ballPopSpeed: 170, ballPopClimb: 120,
 };
+
+export interface Tackle {
+  duration: number; speed: number; friction: number; extraStun: number;
+  /** Seconds before the tackler can play on. */
+  recoveryAfterMiss: number; recoveryAfterHit: number;
+  /** Share of their speed the tackler keeps after landing it. */
+  carryOn: number;
+}
+
+/** Quick and safe. */
+export const BARGE: Tackle = {
+  duration: 0.18, speed: 290, friction: 0, extraStun: 0, recoveryAfterMiss: 0.4, recoveryAfterHit: 0.22, carryOn: 0.3,
+};
+
+/** Long and heavy, but a miss leaves the tackler on the grass. */
+export const SLIDE: Tackle = {
+  duration: 0.42, speed: 345, friction: 420, extraStun: 0.3, recoveryAfterMiss: 0.9, recoveryAfterHit: 0.55, carryOn: 0.5,
+};
+/** How a slide sends a loose ball on its way. */
+export const SWEEP = { speed: 250, climb: 40, reachHeight: 16 };
 
 export const BALL = {
   gravity: 430, groundDrag: 0.85, airDrag: 0.12, bounce: 0.55, wallBounce: 0.72, restClimb: 28,

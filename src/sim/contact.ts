@@ -1,8 +1,8 @@
 import { add, directionTo, distance, magnitude, normalize, scale, type Vec } from '../core/vec.ts';
 import { releaseBall, takeBall } from './possession.ts';
 import { addStarPower, ballOwner, bodyScale, emit, hasBall, isOnFeet, opponents } from './queries.ts';
-import type { Match, Player } from './types.ts';
-import { BALL, HIT, ITEM, RUN, STEP } from './tuning.ts';
+import type { Match, Player, Stance } from './types.ts';
+import { BALL, BARGE, HIT, ITEM, RUN, SLIDE, STEP, SWEEP, type Tackle } from './tuning.ts';
 
 interface Knock { push: Vec; stun: number }
 
@@ -23,23 +23,39 @@ function popBallLoose(match: Match, victim: Player, direction: Vec): void {
   releaseBall(match, victim, { velocity: add(scale(direction, HIT.ballPopSpeed), stray), climb: HIT.ballPopClimb });
 }
 
-export function startHit(match: Match, player: Player): void {
+const TACKLES: Partial<Record<Stance, Tackle>> = { lunge: BARGE, slide: SLIDE };
+
+export function startBarge(match: Match, player: Player): void {
   if (!isOnFeet(player)) return;
-  player.stance = 'lunge';
-  player.stanceTime = HIT.duration;
-  player.velocity = scale(player.facing, HIT.speed + (player.isSprinting ? HIT.sprintBonus : 0));
+  launch(player, 'lunge', BARGE);
   emit(match, { kind: 'whiff', at: player.position, side: player.side });
+}
+
+export function startSlide(match: Match, player: Player): void {
+  if (!isOnFeet(player)) return;
+  launch(player, 'slide', SLIDE);
+  emit(match, { kind: 'slide', at: player.position, side: player.side, playerId: player.id });
+}
+
+function launch(player: Player, stance: Stance, { duration, speed }: Tackle): void {
+  player.stance = stance;
+  player.stanceTime = duration;
+  player.velocity = scale(player.facing, speed);
 }
 
 export function resolveContacts(match: Match): void {
   const outfield = match.players.filter((player) => !player.isKeeper);
-  outfield.filter((player) => player.stance === 'lunge').forEach((hitter) => landHit(match, hitter));
+  for (const tackler of outfield) {
+    const tackle = TACKLES[tackler.stance];
+    if (tackle) landTackle(match, tackler, tackle);
+  }
+  outfield.filter((player) => player.stance === 'slide').forEach((slider) => sweepLooseBall(match, slider));
   outfield.filter((player) => player.titanTime > 0 && isOnFeet(player)).forEach((titan) => trample(match, titan));
   pokeForBall(match);
   separateBodies(match.players);
 }
 
-function landHit(match: Match, hitter: Player): void {
+function landTackle(match: Match, hitter: Player, { extraStun, recoveryAfterHit, carryOn }: Tackle): void {
   const victim = opponents(match, hitter).find((player) =>
     player.stance !== 'down' && player.protection <= 0 &&
     distance(player.position, hitter.position) < HIT.reach * bodyScale(hitter));
@@ -48,24 +64,33 @@ function landHit(match: Match, hitter: Player): void {
     knockDown(match, hitter, { push: directionTo(victim.position, hitter.position), stun: HIT.baseStun });
     return;
   }
-  flatten(match, hitter, victim);
+  flatten(match, hitter, { victim, extraStun });
   hitter.stance = 'recover';
-  hitter.stanceTime = HIT.recovery / 2;
-  hitter.velocity = scale(hitter.velocity, 0.3);
+  hitter.stanceTime = recoveryAfterHit;
+  hitter.velocity = scale(hitter.velocity, carryOn);
+}
+
+/** A slide knocks a loose ball on ahead instead of bringing it under control. */
+function sweepLooseBall(match: Match, slider: Player): void {
+  const { ball } = match;
+  const isWithinReach = distance(slider.position, ball.position) < BALL.controlRadius * bodyScale(slider) && ball.height < SWEEP.reachHeight;
+  if (ballOwner(match) || ball.isShot || slider.touchCooldown > 0 || !isWithinReach) return;
+  takeBall(match, slider);
+  releaseBall(match, slider, { velocity: scale(slider.facing, SWEEP.speed), climb: SWEEP.climb });
 }
 
 function trample(match: Match, titan: Player): void {
   opponents(match, titan)
     .filter((player) => player.stance !== 'down' && player.protection <= 0 && player.titanTime <= 0)
     .filter((player) => distance(player.position, titan.position) < ITEM.titanTrampleReach)
-    .forEach((victim) => flatten(match, titan, victim));
+    .forEach((victim) => flatten(match, titan, { victim, extraStun: 0 }));
 }
 
-function flatten(match: Match, hitter: Player, victim: Player): void {
+function flatten(match: Match, hitter: Player, { victim, extraStun }: { victim: Player; extraStun: number }): void {
   const { power } = hitter.character;
   knockDown(match, victim, {
     push: directionTo(hitter.position, victim.position),
-    stun: HIT.baseStun + power * HIT.stunPerPower,
+    stun: HIT.baseStun + power * HIT.stunPerPower + extraStun,
   });
   match.teams[hitter.side].stats.hits += 1;
   addStarPower(match, hitter.side, 'hit');

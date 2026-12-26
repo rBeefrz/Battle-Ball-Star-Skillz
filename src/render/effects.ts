@@ -22,6 +22,7 @@ const FIRE = ['#ffe14a', '#ff9a1f', '#ff4632'];
 export const MAX_PARTICLES = 700;
 const BANNER_CENTER = 150;
 /** Star shots and goals are announced low down so that the action stays visible. */
+const TURF = ['#4f7f35', '#6fa04a', '#6b4a2c'];
 const BANNER_LOW = 306;
 
 export class Effects {
@@ -36,6 +37,7 @@ export class Effects {
   react(match: Match): void {
     for (const event of match.events) this.reactions[event.kind]?.(event, match);
     this.addBallTrail(match);
+    this.sprayTurf(match);
   }
 
   private readonly reactions: Partial<Record<EventKind, (event: MatchEvent, match: Match) => void>> = {
@@ -108,6 +110,18 @@ export class Effects {
         x: at.x, y: at.y, height: 12, velocityX: Math.cos(angle) * pace, velocityY: Math.sin(angle) * pace * 0.6,
         climb: speed * (0.3 + Math.random() * 0.6), gravity: 420, life: life * (0.6 + Math.random() * 0.4), size,
         color: colors[index % colors.length]!,
+      });
+    }
+  }
+
+  /** Grass and mud fly up behind anyone sliding. */
+  private sprayTurf({ players }: Match): void {
+    for (const { position, velocity } of players.filter(({ stance }) => stance === 'slide')) {
+      this.particles.push({
+        x: position.x + (Math.random() - 0.5) * 12, y: position.y + (Math.random() - 0.5) * 12, height: 2,
+        velocityX: velocity.x * 0.35 + (Math.random() - 0.5) * 70, velocityY: velocity.y * 0.35 + (Math.random() - 0.5) * 70,
+        climb: 50 + Math.random() * 70, gravity: 420, life: 0.3 + Math.random() * 0.3, size: 2 + Math.random() * 1.5,
+        color: TURF[Math.floor(Math.random() * TURF.length)]!,
       });
     }
   }

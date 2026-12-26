@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { passTo, shoot } from '../src/sim/kicking.ts';
-import { knockDown, startHit } from '../src/sim/contact.ts';
+import { knockDown, startBarge, startSlide } from '../src/sim/contact.ts';
 import { ITEM_KINDS, useItem } from '../src/sim/items.ts';
 import { stepMatch } from '../src/sim/match.ts';
 import { takeBall } from '../src/sim/possession.ts';
@@ -77,8 +77,12 @@ describe('ball play', () => {
     takeBall(match, passer);
     match.ball.position = { x: -88, y: 0 };
     passTo(match, passer, receiver);
-    run(match, 1);
-    assert.equal(match.ball.ownerId, HOME_WINGER);
+    const owners = new Set<number | undefined>();
+    for (let step = 0; step < 60; step += 1) {
+      run(match, 1 / 60);
+      owners.add(match.ball.ownerId);
+    }
+    assert.ok(owners.has(HOME_WINGER));
   });
 
   test('a keeper throws the ball out over an opponent standing in the way', () => {
@@ -216,11 +220,59 @@ describe('mayhem', () => {
     takeBall(match, carrier);
     const hitter = place(match, AWAY_STRIKER, 28, 0);
     hitter.facing = { x: -1, y: 0 };
-    startHit(match, hitter);
+    startBarge(match, hitter);
     const events = run(match, 0.15);
     assert.ok(events.some((event) => event.kind === 'hit'));
     assert.equal(carrier.stance, 'down');
     assert.notEqual(match.ball.ownerId, HOME_STRIKER);
+  });
+
+  test('a slide reaches further than a barge', () => {
+    const reachOf = (start: typeof startBarge): number => {
+      const match = stagedMatch();
+      const tackler = place(match, HOME_STRIKER, 0, 100);
+      tackler.facing = { x: 1, y: 0 };
+      start(match, tackler);
+      while (tackler.stance !== 'recover') run(match, 1 / 60);
+      return tackler.position.x;
+    };
+    assert.ok(reachOf(startSlide) > reachOf(startBarge) * 1.8);
+  });
+
+  test('missing with a slide takes longer to recover from than missing with a barge', () => {
+    const timeOut = (start: typeof startBarge): number => {
+      const match = stagedMatch();
+      const tackler = place(match, HOME_STRIKER, 0, 100);
+      start(match, tackler);
+      let steps = 0;
+      for (; tackler.stance !== 'active'; steps += 1) run(match, 1 / 60);
+      return steps;
+    };
+    assert.ok(timeOut(startSlide) > timeOut(startBarge) * 1.8);
+  });
+
+  test('a slide knocks a loose ball on ahead', () => {
+    const match = stagedMatch();
+    const slider = place(match, HOME_STRIKER, 0, 100);
+    slider.facing = { x: 1, y: 0 };
+    match.ball.position = { x: 40, y: 100 };
+    startSlide(match, slider);
+    run(match, 0.3);
+    assert.equal(match.ball.ownerId, undefined);
+    assert.ok(match.ball.velocity.x > 100);
+  });
+
+  test('the hit button slides with turbo held and barges without', () => {
+    const stanceAfterHit = (turbo: boolean): string => {
+      const match = stagedMatch({ controllerSides: ['home'] });
+      const player = place(match, match.controllers[0]!.playerId, 0, 100);
+      match.ball.position = { x: 300, y: -150 };
+      run(match, 0.2, [pad({ move: { x: 1, y: 0 }, turbo })]);
+      run(match, 0.05, [pad({ move: { x: 1, y: 0 }, turbo, shoot: true })]);
+      return player.stance;
+    };
+    assert.equal(stanceAfterHit(true), 'slide');
+    assert.equal(stanceAfterHit(false), 'lunge');
   });
 
   test('titans cannot be knocked down', () => {

@@ -13,6 +13,7 @@ import { Bobblehead } from './bobblehead.ts';
 import { headingOf, toWorld } from './coordinates.ts';
 import type { Action, Fall, Kick } from './action.ts';
 import { animate } from './poser.ts';
+import { SkidMarks } from './skidMarks.ts';
 import type { Stage } from './stage.ts';
 import { ballTexture, brickTexture } from './textures.ts';
 
@@ -50,6 +51,7 @@ export class MatchScene {
   private readonly crateTextures = new Map<ItemKind, CanvasTexture>();
   private readonly slicks: Mesh[] = [];
   private readonly shockwaves: Mesh[] = [];
+  private readonly skidMarks = new SkidMarks(this.group);
   private readonly particles: InstancedMesh;
   private readonly focus = new Vector3();
   private time = 0;
@@ -114,8 +116,13 @@ export class MatchScene {
 
   // ---- Every frame -------------------------------------------------------
 
-  /** Call once per simulation step: kicks are events, so they must not be missed. */
-  noticeKicks(match: Match): void {
+  /** Call once per simulation step, because events only last that long. */
+  noticeEvents(match: Match): void {
+    this.skidMarks.notice(match);
+    this.noticeKick(match);
+  }
+
+  private noticeKick(match: Match): void {
     const kick = match.events.map(({ kind }) => KICK_EVENTS[kind]).find((found) => found !== undefined);
     const kicker = match.players.find(({ id }) => id === match.ball.lastKickerId);
     if (!kick || !kicker) return;
@@ -131,6 +138,7 @@ export class MatchScene {
     this.updateBrickWalls(match);
     this.updateCrates(match);
     this.updateSlicks(match);
+    this.skidMarks.update(match, seconds);
     this.updateShockwaves(effects);
     this.updateParticles(effects);
     this.moveCamera(match, effects, seconds);

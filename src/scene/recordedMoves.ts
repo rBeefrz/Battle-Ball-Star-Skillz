@@ -13,7 +13,13 @@ const KICKS: Record<Kick, { clip: ClipName; strike: number; finish: number; leng
   throw: { clip: 'throw', strike: 1.3, finish: 2.1, length: 0.5 },
 };
 const WIND_UP = { start: 0.12, cocked: 0.32 };
-const SLIDE = { start: 0.72, stretched: 1.14, slowing: 1.4, standing: 2.7, holdShare: 0.4 };
+/** Down quickly, then a long skid; the last part is climbing back up. */
+const SLIDES: Record<Mannerisms['slide'], { start: number; down: number; stopped: number; standing: number }> = {
+  slide: { start: 0.12, down: 0.5, stopped: 0.95, standing: 1.72 },
+  heavySlide: { start: 0.8, down: 1.14, stopped: 1.4, standing: 2.7 },
+};
+const GOING_DOWN = 0.2;
+const LYING_SHARE = 0.35;
 const GET_UP_LENGTH = 0.45;
 /** Lying on their front they get up the way they went down, so there `standing` comes before `getUp`. */
 const FALLS: Record<Fall, { clip: ClipName; start: number; landed: number; getUp: number; standing: number; pace: number }> = {
@@ -26,7 +32,6 @@ const CATCH = { start: 0.42, held: 1.27, length: 0.4 };
 const STRIDES_RECORDED: Partial<Record<ClipName, number>> = { swagger: 2 };
 const DIVE = { start: 0.42, stretched: 1.0, landed: 1.6, standing: 3.1 };
 const DIVE_LENGTH = 0.42;
-const SLIDE_LENGTH = 0.2;
 const MOVING = 12;
 /** A limp stays at full strength until it starts to fade. */
 const LIMP = { fadesFrom: 1.5, gone: 3 };
@@ -51,8 +56,9 @@ function chooseCue(action: Action, mannerisms: Mannerisms): Cue | undefined {
   switch (action.stance) {
     case 'down': return falling(action);
     case 'dive': return { clip: 'dive', time: between(DIVE.start, DIVE.stretched, action.sinceStance / DIVE_LENGTH), isMirrored: action.diveSide > 0 };
-    case 'lunge': return { clip: 'slide', time: between(SLIDE.start, SLIDE.stretched, action.sinceStance / SLIDE_LENGTH) };
-    case 'recover': return gettingUp(action);
+    case 'slide': return sliding(action, mannerisms);
+    case 'lunge': return undefined;
+    case 'recover': return gettingUp(action, mannerisms);
     default: return onTheirFeet(action, mannerisms);
   }
 }
@@ -63,12 +69,19 @@ function falling({ fall, sinceStance, stanceLeft }: Action): Cue {
   return { clip, time: Math.min(landed, start + sinceStance * pace) };
 }
 
-function gettingUp({ previousStance, diveSide, sinceStance, stanceLeft }: Action): Cue {
+function sliding({ sinceStance }: Action, { slide }: Mannerisms): Cue {
+  const { start, down } = SLIDES[slide];
+  return { clip: slide, time: between(start, down, sinceStance / GOING_DOWN) };
+}
+
+function gettingUp(action: Action, mannerisms: Mannerisms): Cue | undefined {
+  const { previousStance, diveSide, sinceStance, stanceLeft } = action;
   const progress = sinceStance / Math.max(0.01, sinceStance + stanceLeft);
   if (previousStance === 'dive') return { clip: 'dive', time: between(DIVE.landed, DIVE.standing, progress), isMirrored: diveSide > 0 };
-  const isStillSliding = progress < SLIDE.holdShare;
-  if (isStillSliding) return { clip: 'slide', time: between(SLIDE.stretched, SLIDE.slowing, progress / SLIDE.holdShare) };
-  return { clip: 'slide', time: between(SLIDE.slowing, SLIDE.standing, (progress - SLIDE.holdShare) / (1 - SLIDE.holdShare)) };
+  if (previousStance !== 'slide') return onTheirFeet(action, mannerisms);
+  const { down, stopped, standing } = SLIDES[mannerisms.slide];
+  const time = progress < LYING_SHARE ? between(down, stopped, progress / LYING_SHARE) : between(stopped, standing, (progress - LYING_SHARE) / (1 - LYING_SHARE));
+  return { clip: mannerisms.slide, time };
 }
 
 function onTheirFeet(action: Action, mannerisms: Mannerisms): Cue | undefined {

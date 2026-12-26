@@ -57,7 +57,7 @@ function readCommand(match: Match, controller: Controller, pad: PadState): Comma
 function readShootButton(match: Match, controller: Controller, pad: PadState): Command {
   const isPressed = pad.shoot && !controller.previousPad.shoot;
   const canCharge = sideControlsBall(match, controller.side);
-  if (isPressed && !canCharge) return { kind: 'hit' };
+  if (isPressed && !canCharge) return { kind: playerById(match, controller.playerId).isSprinting ? 'slide' : 'hit' };
   if (isPressed) controller.isCharging = true;
   if (!canCharge) stopCharging(controller);
   if (!controller.isCharging) return { kind: 'none' };

@@ -10,6 +10,7 @@ import { HIT, PITCH, SHOT, STEP } from './tuning.ts';
 interface Temperament {
   thinkInterval: number;
   hitsPerSecond: number;
+  slidesPerSecond: number;
   shootingRange: number;
   chargeAmbition: number;
   sprintBelow: number;
@@ -17,13 +18,15 @@ interface Temperament {
 }
 
 const TEMPERAMENTS: Record<Difficulty, Temperament> = {
-  rookie: { thinkInterval: 0.5, hitsPerSecond: 0.3, shootingRange: 215, chargeAmbition: 0.45, sprintBelow: 0, pace: 0.86 },
-  pro: { thinkInterval: 0.3, hitsPerSecond: 0.55, shootingRange: 260, chargeAmbition: 0.7, sprintBelow: 0.5, pace: 0.96 },
-  legend: { thinkInterval: 0.16, hitsPerSecond: 1, shootingRange: 290, chargeAmbition: 0.95, sprintBelow: 0.8, pace: 1 },
+  rookie: { thinkInterval: 0.5, hitsPerSecond: 0.3, slidesPerSecond: 0.06, shootingRange: 215, chargeAmbition: 0.45, sprintBelow: 0, pace: 0.86 },
+  pro: { thinkInterval: 0.3, hitsPerSecond: 0.55, slidesPerSecond: 0.2, shootingRange: 260, chargeAmbition: 0.7, sprintBelow: 0.5, pace: 0.96 },
+  legend: { thinkInterval: 0.16, hitsPerSecond: 1, slidesPerSecond: 0.35, shootingRange: 290, chargeAmbition: 0.95, sprintBelow: 0.8, pace: 1 },
 };
 
 const NO_COMMAND: Command = { kind: 'none' };
 const PRESSURE_DISTANCE = 48;
+const BARGE_RANGE = HIT.reach * 1.9;
+const SLIDE_RANGE = 85;
 const ARRIVAL_DISTANCE = 8;
 const KEEPER_ROOM = 170;
 /** How far short of halfway the last man waits while the others attack. */
@@ -174,13 +177,19 @@ function winBallBack(match: Match, player: Player): Intent {
   return moveTo(match, player, rank === 1 ? goalSideSpot(match, player) : markingSpot(match, player));
 }
 
+const isRunningAt = (player: Player, target: Player): boolean =>
+  dot(player.facing, directionTo(player.position, target.position)) > 0.85;
+
 function press(match: Match, player: Player): Intent {
   const owner = ballOwner(match);
   const chase = moveTo(match, player, interceptPoint(match, player));
   if (!owner || owner.protection > 0) return chase;
-  const isInRange = distance(player.position, owner.position) < HIT.reach * 1.9;
-  const wantsToHit = match.random.chance(temperamentOf(match, player).hitsPerSecond * STEP);
-  return isInRange && wantsToHit ? { ...chase, command: { kind: 'hit' } } : chase;
+  const gap = distance(player.position, owner.position);
+  const { hitsPerSecond, slidesPerSecond } = temperamentOf(match, player);
+  if (gap < BARGE_RANGE && match.random.chance(hitsPerSecond * STEP)) return { ...chase, command: { kind: 'hit' } };
+  const canSlide = gap > BARGE_RANGE && gap < SLIDE_RANGE && isRunningAt(player, owner);
+  if (canSlide && match.random.chance(slidesPerSecond * STEP)) return { ...chase, command: { kind: 'slide' } };
+  return chase;
 }
 
 function interceptPoint(match: Match, player: Player): Vec {
