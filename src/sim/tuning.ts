@@ -2,7 +2,9 @@
 export const STEP = 1 / 60;
 
 export const PITCH = { halfLength: 450, halfWidth: 205 };
-export const GOAL = { halfMouth: 56, height: 46, depth: 34 };
+export const GOAL = { halfMouth: 38, height: 40, depth: 30 };
+/** The painted box. Whoever steps into their own one first goes in goal. */
+export const GOAL_ZONE = { depth: 85, halfWidth: 72, leeway: 12 };
 
 export const RUN = {
   baseSpeed: 118, speedPerStat: 8, sprintFactor: 1.38, carryFactor: 0.94, chargeFactor: 0.72,
@@ -37,8 +39,8 @@ export const STAR_SHOT = {
 };
 
 export const KEEPER = {
-  lineOffset: 15, speed: 135, diveSpeed: 285, diveTime: 0.42, diveTrigger: 0.4, recovery: 0.35,
-  reach: 20, diveReach: 32, reachHeight: 44, reactionTime: 0.1, phantomReactionTime: 0.5,
+  lineOffset: 15, angleCover: 0.68, longestHold: 4, speed: 135, diveSpeed: 285, diveTime: 0.42, diveTrigger: 0.4, recovery: 0.35,
+  reach: 16, diveReach: 25, reachHeight: 44, reactionTime: 0.1, phantomReactionTime: 0.5,
   catchDifficulty: 0.32, holdTime: 0.75, rushDistance: 75, smotherChancePerSecond: 7, floorTime: 0.9,
 };
 

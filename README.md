@@ -26,6 +26,7 @@ npm run build    # one self-contained page in dist/index.html
 
 With one player, both key sets work. `Esc` pauses and lists every item and star shot. `M` mutes.
 
+- **Going in goal:** there is no fixed keeper. The first player into their own box puts on the gloves and keeps them until they leave it. While you are in goal, the hit button dives. You can hold the ball for four seconds.
 - **Bend it:** keep steering just after you shoot. Pull away from the goal to lift the ball, push towards it to dip.
 - **One-timers:** hold shoot while a pass is on its way, release when it arrives. Harder to save.
 - **Star shots:** hits, passes, shots and saves fill the star meter. When it is full, a fully charged shot becomes that character's star shot.

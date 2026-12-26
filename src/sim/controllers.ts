@@ -1,6 +1,6 @@
 import { magnitude, vec } from '../core/vec.ts';
 import { aimYFromFacing } from './kicking.ts';
-import { ballOwner, hasBall, isOnFeet, outfielders, playerById, sortByDistance } from './queries.ts';
+import { ballOwner, hasBall, isOnFeet, playerById, sortByDistance, squadOf } from './queries.ts';
 import type { Command, Controller, Intent, Match, PadState, TeamSide } from './types.ts';
 import { SHOT, STEP } from './tuning.ts';
 
@@ -10,7 +10,7 @@ export function createControllers(sides: readonly TeamSide[], match: Match): Con
   const controllers: Controller[] = [];
   for (const side of sides) {
     const taken = controllers.map((controller) => controller.playerId);
-    const free = outfielders(match, side).find((player) => !taken.includes(player.id));
+    const free = squadOf(match, side).find((player) => !taken.includes(player.id));
     if (!free) throw new Error(`No free ${side} player for controller ${controllers.length + 1}`);
     controllers.push({ side, playerId: free.id, previousPad: IDLE_PAD, isCharging: false, charge: 0 });
   }
@@ -25,7 +25,7 @@ export function followBall(match: Match): void {
   const wantedId = match.ball.ownerId ?? match.ball.passTargetId;
   if (wantedId === undefined) return;
   const wanted = playerById(match, wantedId);
-  if (wanted.isKeeper || controllerOf(match, wantedId)) return;
+  if (controllerOf(match, wantedId)) return;
   const candidates = match.controllers.filter((controller) => controller.side === wanted.side);
   const passerFirst = candidates.find((controller) => controller.playerId === match.ball.lastKickerId);
   const controller = passerFirst ?? candidates[0];
@@ -89,7 +89,7 @@ function sideControlsBall(match: Match, side: TeamSide): boolean {
 }
 
 function switchPlayer(match: Match, controller: Controller): void {
-  const candidates = outfielders(match, controller.side)
+  const candidates = squadOf(match, controller.side)
     .filter((player) => player.id !== controller.playerId && isOnFeet(player) && !controllerOf(match, player.id));
   const [nearest] = sortByDistance(candidates, match.ball.position);
   if (!nearest) return;

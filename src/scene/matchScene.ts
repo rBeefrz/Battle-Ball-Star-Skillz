@@ -21,7 +21,8 @@ const CAMERA = { distance: 560, pitch: 0.75, follow: 5, lead: 0.24, aimHeight: 1
 const TURN_SPEED = 14;
 const SIDES: readonly TeamSide[] = ['home', 'away'];
 
-interface Actor { figure: Bobblehead; ring: Mesh; ice: Mesh; travelled: number; sinceKick: number }
+/** Each player has two outfits ready, so that going in goal is an instant change. */
+interface Actor { body: Group; outfield: Bobblehead; keeper: Bobblehead; ring: Mesh; ice: Mesh; travelled: number; sinceKick: number }
 
 const flatMaterial = (color: string, opacity = 1): MeshBasicMaterial =>
   new MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
@@ -64,17 +65,20 @@ export class MatchScene {
 
   private createActor(match: Match, player: Player): Actor {
     const { team } = match.teams[player.side];
-    const kit = player.isKeeper ? team.keeperKit : team.kit;
-    const figure = new Bobblehead({ character: player.character, kit, isKeeper: player.isKeeper });
+    const { character } = player;
+    const outfield = new Bobblehead({ character, kit: team.kit, isKeeper: false });
+    const keeper = new Bobblehead({ character, kit: team.keeperKit, isKeeper: true });
+    const iceHeight = outfield.standingHeight + 8;
     const ring = floorDisc(new RingGeometry(13, 16.5, 36), flatMaterial('#ffffff', 0.95));
-    const ice = new Mesh(new BoxGeometry(30, figure.standingHeight + 8, 30), new MeshStandardMaterial({
+    const ice = new Mesh(new BoxGeometry(30, iceHeight, 30), new MeshStandardMaterial({
       color: '#a8e6ff', transparent: true, opacity: 0.5, roughness: 0.08,
     }));
-    ice.position.y = (figure.standingHeight + 8) / 2;
-    figure.root.rotation.y = headingOf(player.facing);
-    figure.root.add(ice);
-    this.group.add(figure.root, ring);
-    return { figure, ring, ice, travelled: 0, sinceKick: Infinity };
+    ice.position.y = iceHeight / 2;
+    const body = new Group();
+    body.rotation.y = headingOf(player.facing);
+    body.add(outfield.root, keeper.root, ice);
+    this.group.add(body, ring);
+    return { body, outfield, keeper, ring, ice, travelled: 0, sinceKick: Infinity };
   }
 
   private createBall(): Mesh {
@@ -118,20 +122,22 @@ export class MatchScene {
 
   private updateActor(match: Match, player: Player, seconds: number): void {
     const actor = this.actors.get(player.id)!;
-    const { figure, ring, ice } = actor;
+    const { body, outfield, keeper, ring, ice } = actor;
+    const figure = player.isKeeper ? keeper : outfield;
     const speed = magnitude(player.velocity);
     actor.travelled += speed * seconds;
     actor.sinceKick += seconds;
     const isCelebrating = match.phase === 'goal' && player.side === match.lastScoringSide;
 
-    figure.root.position.copy(toWorld(player.position));
-    figure.root.scale.setScalar(bodyScale(player));
-    this.turnTowards(figure, isCelebrating ? 0 : headingOf(player.facing), seconds);
+    body.position.copy(toWorld(player.position));
+    body.scale.setScalar(bodyScale(player));
+    this.turnTowards(body, isCelebrating ? 0 : headingOf(player.facing), seconds);
     applyPose(figure, this.describe(match, player, actor, isCelebrating), seconds);
 
     ice.visible = player.stance === 'frozen';
     const isBlinking = player.protection > 0 && player.stance === 'active' && Math.floor(this.time * 14) % 2 === 0;
-    figure.tilt.visible = !isBlinking;
+    outfield.root.visible = !player.isKeeper && !isBlinking;
+    keeper.root.visible = player.isKeeper && !isBlinking;
     this.updateRing(match, player, ring);
   }
 
@@ -144,10 +150,10 @@ export class MatchScene {
     };
   }
 
-  private turnTowards(figure: Bobblehead, heading: number, seconds: number): void {
-    const gap = heading - figure.root.rotation.y;
+  private turnTowards(body: Group, heading: number, seconds: number): void {
+    const gap = heading - body.rotation.y;
     const shortest = Math.atan2(Math.sin(gap), Math.cos(gap));
-    figure.root.rotation.y += shortest * (1 - Math.exp(-TURN_SPEED * seconds));
+    body.rotation.y += shortest * (1 - Math.exp(-TURN_SPEED * seconds));
   }
 
   private updateRing(match: Match, player: Player, ring: Mesh): void {

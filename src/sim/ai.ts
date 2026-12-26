@@ -2,6 +2,8 @@ import { add, clamp, directionTo, distance, dot, normalize, scale, subtract, typ
 import {
   attackDirection, ballOwner, hasBall, isOnFeet, nearestDistance, opponents, outfielders, ownGoal, sortByDistance, targetGoal, teammates,
 } from './queries.ts';
+import { isFirstToLooseBall, isLastMan, mustGuardGoal } from './goalkeeping.ts';
+import { guardSpot } from './keeper.ts';
 import type { Command, Difficulty, Intent, Match, Player } from './types.ts';
 import { HIT, PITCH, SHOT, STEP } from './tuning.ts';
 
@@ -24,14 +26,26 @@ const NO_COMMAND: Command = { kind: 'none' };
 const PRESSURE_DISTANCE = 48;
 const ARRIVAL_DISTANCE = 8;
 const KEEPER_ROOM = 170;
+/** How far short of halfway the last man waits while the others attack. */
+const COVER_DEPTH = 120;
 
 export function decideIntent(match: Match, player: Player): Intent {
   player.brain.thinkIn -= STEP;
   const owner = ballOwner(match);
   if (owner && hasBall(match, player)) return attackWithBall(match, player);
   player.charge = 0;
-  const intent = owner?.side === player.side ? support(match, player, owner) : winBallBack(match, player);
-  return withItemUse(match, player, intent);
+  return withItemUse(match, player, playWithoutBall(match, player));
+}
+
+function playWithoutBall(match: Match, player: Player): Intent {
+  if (isLastMan(match, player) && !isFirstToLooseBall(match, player)) return coverGoal(match, player);
+  const owner = ballOwner(match);
+  return owner?.side === player.side ? support(match, player, owner) : winBallBack(match, player);
+}
+
+function coverGoal(match: Match, player: Player): Intent {
+  if (mustGuardGoal(match, player.side)) return moveTo(match, player, guardSpot(match, player));
+  return moveTo(match, player, vec(-attackDirection(player.side) * COVER_DEPTH, match.ball.position.y * 0.3));
 }
 
 /** AI team-mates of a human always play at a steady level. */
@@ -153,7 +167,8 @@ function winBallBack(match: Match, player: Player): Intent {
   const { ball } = match;
   if (ball.passTargetId === player.id) return moveTo(match, player, interceptPoint(match, player));
   if (ballOwner(match)?.isKeeper) return moveTo(match, player, retreatSpot(match, player));
-  const rank = sortByDistance(outfielders(match, player.side).filter(isOnFeet), ball.position)
+  const chasers = outfielders(match, player.side).filter((mate) => isOnFeet(mate) && !isLastMan(match, mate));
+  const rank = sortByDistance(chasers, ball.position)
     .findIndex((mate) => mate.id === player.id);
   if (rank <= 0) return press(match, player);
   return moveTo(match, player, rank === 1 ? goalSideSpot(match, player) : markingSpot(match, player));

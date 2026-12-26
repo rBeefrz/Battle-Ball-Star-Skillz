@@ -7,12 +7,10 @@ import { newMatch } from './helpers.ts';
 const MATCHES = 60;
 const LONGEST_MATCH_STEPS = 60 * 60 * 20;
 
-/** Cycles through every ordered pair of different teams. */
+/** The teams swap ends every match. */
 function pairing(seed: number): { home: Team; away: Team } {
-  const count = TEAMS.length;
-  const home = seed % count;
-  const offset = 1 + (Math.floor(seed / count) % (count - 1));
-  return { home: TEAMS[home]!, away: TEAMS[(home + offset) % count]! };
+  const [first, second] = [TEAMS[seed % 2]!, TEAMS[(seed + 1) % 2]!];
+  return { home: first, away: second };
 }
 
 function playOut(match: Match): Record<string, number> {

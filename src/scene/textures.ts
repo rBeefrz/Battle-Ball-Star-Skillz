@@ -2,7 +2,7 @@ import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
 import { Random } from '../core/random.ts';
 import type { Kit, ShirtPattern } from '../data/teams.ts';
 import { type Ctx, shade } from '../render/canvas.ts';
-import { GOAL, PITCH } from '../sim/tuning.ts';
+import { GOAL_ZONE, PITCH } from '../sim/tuning.ts';
 
 type Painter = (ctx: Ctx) => void;
 
@@ -142,8 +142,8 @@ function paintLines(ctx: Ctx): void {
   wobblyLine(ctx, [[0, 64], [0, halfWidth - 5]]);
   for (const side of [-1, 1]) {
     const line = side * (halfLength - 5);
-    const depth = side * (halfLength - 100);
-    const reach = GOAL.halfMouth + 34;
+    const depth = side * (halfLength - GOAL_ZONE.depth);
+    const reach = GOAL_ZONE.halfWidth;
     wobblyLine(ctx, [[line, -reach], [depth, -reach], [depth, reach], [line, reach]]);
   }
 }

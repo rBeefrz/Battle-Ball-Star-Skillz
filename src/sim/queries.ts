@@ -18,19 +18,19 @@ export const ballOwner = (match: Match): Player | undefined =>
 
 export const hasBall = (match: Match, player: Player): boolean => match.ball.ownerId === player.id;
 
+export const squadOf = (match: Match, side: TeamSide): Player[] => match.players.filter((player) => player.side === side);
+
 export const outfielders = (match: Match, side: TeamSide): Player[] =>
-  match.players.filter((player) => player.side === side && !player.isKeeper);
+  squadOf(match, side).filter((player) => !player.isKeeper);
 
 export const teammates = (match: Match, player: Player): Player[] =>
   outfielders(match, player.side).filter((other) => other.id !== player.id);
 
 export const opponents = (match: Match, player: Player): Player[] => outfielders(match, opposite(player.side));
 
-export function keeperOf(match: Match, side: TeamSide): Player {
-  const keeper = match.players.find((player) => player.side === side && player.isKeeper);
-  if (!keeper) throw new Error(`The ${side} team has no keeper`);
-  return keeper;
-}
+/** Undefined while nobody is minding that goal. */
+export const keeperOf = (match: Match, side: TeamSide): Player | undefined =>
+  squadOf(match, side).find((player) => player.isKeeper);
 
 export const nearestDistance = (from: Vec, players: readonly Player[]): number =>
   players.reduce((nearest, player) => Math.min(nearest, distance(from, player.position)), Infinity);

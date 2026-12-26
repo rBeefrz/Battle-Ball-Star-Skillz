@@ -24,14 +24,17 @@ export type ChoiceKey = keyof Choices;
 const OPTION_COUNTS: Record<ChoiceKey, number> = {
   mode: MODES.length, home: TEAMS.length, away: TEAMS.length, rules: RULES.length, difficulty: DIFFICULTIES.length,
 };
-const DEFAULTS: Choices = { mode: 0, home: 4, away: 5, rules: 0, difficulty: 0 };
+const DEFAULTS: Choices = { mode: 0, home: 0, away: 1, rules: 0, difficulty: 0 };
 const STORAGE_KEY = 'battle-ball-choices-3d';
 
 export function changeChoice(choices: Choices, key: ChoiceKey, step: number): void {
   const count = OPTION_COUNTS[key];
-  choices[key] = (choices[key] + step + count) % count;
-  const clashes = choices.home === choices.away;
-  if (clashes && (key === 'home' || key === 'away')) changeChoice(choices, key, step);
+  const previous = choices[key];
+  choices[key] = (previous + step + count) % count;
+  if (choices.home !== choices.away) return;
+  // Picking the other side's team swaps the two over.
+  if (key === 'home') choices.away = previous;
+  else choices.home = previous;
 }
 
 export const homeTeam = (choices: Choices): Team => TEAMS[choices.home]!;

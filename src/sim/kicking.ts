@@ -1,5 +1,5 @@
 import { add, clamp, directionTo, distance, dot, magnitude, normalize, scale, subtract, type Vec, vec } from '../core/vec.ts';
-import { attackDirection, addStarPower, bodyScale, emit, hasBall, keeperOf, opposite, targetGoal, teammates } from './queries.ts';
+import { attackDirection, addStarPower, bodyScale, emit, hasBall, opposite, squadOf, targetGoal, teammates } from './queries.ts';
 import { knockDown } from './contact.ts';
 import { releaseBall } from './possession.ts';
 import type { Match, Player, ShotEffect } from './types.ts';
@@ -96,7 +96,8 @@ function launch(match: Match, shooter: Player, profile: ShotProfile, target: Vec
   const padIndex = match.controllers.findIndex((controller) => controller.playerId === shooter.id);
   ball.aftertouchPad = padIndex >= 0 ? padIndex : undefined;
   shooter.facing = normalize(ball.velocity);
-  keeperOf(match, opposite(shooter.side)).splitGuess = match.random.pick([-1, 0, 1]);
+  const splitGuess = match.random.pick([-1, 0, 1]);
+  for (const rival of squadOf(match, opposite(shooter.side))) rival.splitGuess = splitGuess;
 }
 
 /** Lofts the ball so that it reaches the goal line under the bar. */

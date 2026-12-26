@@ -35,7 +35,7 @@ export function stagedMatch(overrides: Partial<MatchSetup> = {}): Match {
   const match = newMatch(overrides);
   match.phase = 'play';
   match.nextCrateIn = Infinity;
-  for (const player of match.players.filter((candidate) => !candidate.isKeeper)) {
+  for (const player of match.players) {
     player.position = { x: player.side === 'home' ? -400 : 400, y: -190 + player.squadIndex * 30 };
     player.stance = 'frozen';
     player.stanceTime = Infinity;

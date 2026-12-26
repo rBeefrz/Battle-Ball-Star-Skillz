@@ -58,6 +58,11 @@ export class Effects {
       this.burst({ at: event.at, colors: ['#7fe0ff', '#ffffff'], count: 12, speed: 120 });
       this.impact(3, 0.05);
     },
+    gloves: (event, match) => {
+      const isSteered = match.controllers.some(({ playerId }) => playerId === event.playerId);
+      if (isSteered) this.addText('IN GOAL!', event.at, '#ffffff');
+      this.burst({ at: event.at, colors: ['#ffffff', match.teams[event.side ?? 'home'].team.keeperKit.shirt], count: 14, speed: 90 });
+    },
     post: (event) => { this.addText('CLANG!', event.at, '#ffffff'); this.impact(5, 0.05); },
     goal: (event, match) => {
       const scorer = event.playerId === undefined ? undefined : playerById(match, event.playerId);

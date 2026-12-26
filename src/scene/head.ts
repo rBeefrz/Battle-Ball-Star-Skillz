@@ -33,14 +33,13 @@ const skull = ({ skin }: Character): Parts => [
 /** The lower half of a ball: flat on top and round below, like a broad smile. */
 const grin = (radius: number): SphereGeometry => new SphereGeometry(radius, 20, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
 
-function face({ hair, hairStyle, beard: style }: Character): Parts {
+function face({ hair, beard: style }: Character): Parts {
   const mouthDepth = style === 'full' ? 1.6 : 0;
-  const browColor = hairStyle === 'bald' ? '#2a1a14' : hair;
   const eyes = [-1, 1].flatMap((side) => [
     part(ball(2.75), '#ffffff', { at: [side * 3.9, 1.7, 8.7], size: [1, 1.12, 0.75] }),
     part(ball(1.35, 10), '#23160f', { at: [side * 3.6, 1.6, 10.45], size: [1, 1.1, 0.5] }),
     part(ball(0.42, 6), '#ffffff', { at: [side * 3.6 + 0.5, 2.3, 11.1] }),
-    part(new CapsuleGeometry(0.72, 3.8, 3, 8), browColor, { at: [side * 4.1, 5.6, 9.7], turn: [0, side * 0.35, Math.PI / 2 - side * 0.12] }),
+    part(new CapsuleGeometry(0.72, 3.8, 3, 8), hair, { at: [side * 4.1, 5.6, 9.7], turn: [0, side * 0.35, Math.PI / 2 - side * 0.12] }),
   ]);
   return [
     ...eyes,
@@ -96,7 +95,6 @@ function tufts(color: string, { count, length, width, lean = new Vector3() }: Tu
 }
 
 const HAIR: Record<HairStyle, (color: string, isHatted: boolean) => Parts> = {
-  bald: () => [],
   crop: (color, isHatted) => [skullcap(color), ...(isHatted ? [] : tufts(color, { count: 90, length: 2.6, width: 1.3, lean: new Vector3(0, 0.4, 0.5) }))],
   tousled: (color) => [skullcap(color, 1.07), ...tufts(color, { count: 78, length: 7, width: 2.7, lean: new Vector3(0.5, 0.1, 0.55) })],
   swept: (color) => [
@@ -104,26 +102,6 @@ const HAIR: Record<HairStyle, (color: string, isHatted: boolean) => Parts> = {
     ...tufts(color, { count: 44, length: 4.2, width: 2.2, lean: new Vector3(0.3, 0.5, -0.4) }),
     ...[-6, -3, 0, 3, 6].map((x) => part(new CapsuleGeometry(2.1, 5.5, 3, 8), color, { at: [x, 10.6 - Math.abs(x) * 0.16, 5.6], turn: [-0.75, 0, -0.35] })),
   ],
-  mohawk: (color) => [0, 1, 2, 3, 4, 5, 6].map((index) => {
-    const angle = 0.75 - index * 0.36;
-    return part(new ConeGeometry(2.4, 9.5, 7), color, { at: [0, Math.cos(angle) * 14, Math.sin(angle) * 13], turn: [angle, 0, 0], size: [0.7, 1, 1.25] });
-  }),
-  afro: (color) => [
-    part(ball(R * 1.25, 22), color, { at: [0, 6.5, -6.4] }),
-    ...[-1, 1].map((side) => part(ball(5), color, { at: [side * 10.5, 1.5, -5] })),
-  ],
-  long: (color) => [
-    skullcap(color, 1.09),
-    part(new CapsuleGeometry(R * 0.92, 11, 6, 18), color, { at: [0, -4, -4.6], size: [1.02, 1, 0.6] }),
-    ...[-1, 1].map((side) => part(new CapsuleGeometry(2.5, 11, 4, 10), color, { at: [side * 10.6, -2.5, 0.5], turn: [0, 0, side * 0.08] })),
-  ],
-  cap: (color) => [
-    part(ball(R * 1.06, 22), color, { at: [0, 6.6, 0.2], size: [1.05, 0.55, 1.12] }),
-    part(ball(R * 0.72, 18), color, { at: [0, 5.2, 8.8], size: [1.15, 0.2, 0.85], turn: [0.14, 0, 0] }),
-  ],
-  spikes: (color) => [skullcap(color), ...tufts(color, { count: 46, length: 9, width: 2.7, lean: new Vector3(0, 0.6, 0) })],
-  bun: (color) => [skullcap(color), part(ball(4.8), color, { at: [0, 14.2, -3] })],
-  headband: (color) => [skullcap(color), part(new TorusGeometry(R * 0.985, 1.25, 8, 30), '#e23b4e', { at: [0, 5, -0.3], turn: [Math.PI / 2 - 0.1, 0, 0] })],
 };
 
 // ---- Accessories ---------------------------------------------------------

@@ -115,6 +115,7 @@ export class Sound {
     },
     whiff: () => this.hiss({ frequency: 2600, length: 0.1, volume: 0.1 }),
     save: () => { this.tone({ from: 190, to: 90, length: 0.1, volume: 0.5 }); this.swell(0.17); },
+    gloves: () => this.hiss({ frequency: 900, length: 0.12, volume: 0.12 }),
     goal: () => {
       this.swell(CROWD_ROAR);
       [60, 64, 67, 72].forEach((note, index) => this.tone({

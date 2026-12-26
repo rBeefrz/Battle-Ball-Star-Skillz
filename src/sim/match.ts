@@ -6,7 +6,8 @@ import { settleInNet, stepBall } from './ball.ts';
 import { resolveContacts, startHit } from './contact.ts';
 import { controllerOf, createControllers, followBall, IDLE_PAD, readController } from './controllers.ts';
 import { stepItems, useItem } from './items.ts';
-import { keeperHome, stepKeeper } from './keeper.ts';
+import { assignKeepers, mustGuardGoal } from './goalkeeping.ts';
+import { assistKeeper, diveAcross, stepKeeper } from './keeper.ts';
 import { choosePassTarget, passTo, shoot } from './kicking.ts';
 import { advance, steer, tickTimers } from './movement.ts';
 import { addStarPower, attackDirection, emit, hasBall, isOnFeet, opposite } from './queries.ts';
@@ -41,12 +42,12 @@ export function createMatch(setup: MatchSetup): Match {
 
 function createSquad(side: TeamSide, setup: MatchSetup): Player[] {
   const team = setup[side];
-  return [...team.squad, team.keeper].map((character, squadIndex) => createPlayer(character, side, squadIndex));
+  return team.squad.map((character, squadIndex) => createPlayer(character, side, squadIndex));
 }
 
 function createPlayer(character: Character, side: TeamSide, squadIndex: number): Player {
   return {
-    id: 0, side, squadIndex, isKeeper: squadIndex === FORMATION.length, character,
+    id: 0, side, squadIndex, isKeeper: false, character,
     position: vec(0, 0), velocity: vec(0, 0), facing: vec(attackDirection(side), 0),
     stance: 'active', stanceTime: 0, protection: 0, energy: 1, isSprinting: false, charge: 0,
     touchCooldown: 0, possessionTime: 0, titanTime: 0, shrinkTime: 0, magnetTime: 0,
@@ -69,10 +70,9 @@ const createTeamState = (side: TeamSide, setup: MatchSetup): TeamState => ({
 function lineUp(match: Match): void {
   for (const player of match.players) {
     const forward = attackDirection(player.side);
-    const spot = FORMATION[player.squadIndex];
-    player.position = spot
-      ? vec(spot.x * forward * PITCH.halfLength, spot.y * PITCH.halfWidth)
-      : keeperHome(player);
+    const spot = FORMATION[player.squadIndex]!;
+    player.position = vec(spot.x * forward * PITCH.halfLength, spot.y * PITCH.halfWidth);
+    player.isKeeper = false;
     player.velocity = vec(0, 0);
     player.facing = vec(forward, 0);
     player.stance = 'active';
@@ -113,10 +113,10 @@ function stepKickoff(match: Match): void {
 function stepPlay(match: Match, pads: readonly PadState[]): void {
   match.elapsed += STEP;
   match.players.forEach(tickTimers);
+  assignKeepers(match);
   followBall(match);
   for (const player of match.players) {
-    if (player.isKeeper) stepKeeper(match, player);
-    else stepOutfielder(match, player, pads);
+    stepPlayer(match, player, pads);
     advance(player);
   }
   resolveContacts(match);
@@ -127,7 +127,14 @@ function stepPlay(match: Match, pads: readonly PadState[]): void {
   else runClock(match);
 }
 
-function stepOutfielder(match: Match, player: Player, pads: readonly PadState[]): void {
+function stepPlayer(match: Match, player: Player, pads: readonly PadState[]): void {
+  const isSteered = controllerOf(match, player.id) !== undefined;
+  if (player.isKeeper && !isSteered && mustGuardGoal(match, player.side)) return stepKeeper(match, player);
+  followIntent(match, player, pads);
+  if (player.isKeeper) assistKeeper(match, player);
+}
+
+function followIntent(match: Match, player: Player, pads: readonly PadState[]): void {
   const intent = intentFor(match, player, pads);
   steer(match, player, intent);
   if (isOnFeet(player)) obey(match, player, intent.command);
@@ -142,7 +149,7 @@ function intentFor(match: Match, player: Player, pads: readonly PadState[]): Int
 function obey(match: Match, player: Player, command: Command): void {
   switch (command.kind) {
     case 'none': return;
-    case 'hit': return startHit(match, player);
+    case 'hit': return player.isKeeper ? diveAcross(match, player) : startHit(match, player);
     case 'item': return useItem(match, player);
     case 'shoot': return shoot(match, player, command.charge, command.aimY);
     case 'pass':

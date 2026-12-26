@@ -29,7 +29,6 @@ export interface Screen {
 }
 
 const SLOWEST_FRAME = 0.1;
-const GARDEN_TEAMS = TEAMS.filter(({ id }) => id === 'hoppers' || id === 'crashers');
 
 /** Lets the 3D picture underneath show through. */
 const clearOverlay = (ctx: Ctx): void => ctx.clearRect(0, 0, VIEW.width, VIEW.height);
@@ -41,7 +40,7 @@ export class TitleScreen implements Screen {
 
   constructor(services: Services) {
     this.services = services;
-    this.lineUp = new LineUpScene(services.stage, GARDEN_TEAMS);
+    this.lineUp = new LineUpScene(services.stage, TEAMS);
     services.sound.playMusic();
   }
 
@@ -158,7 +157,7 @@ export class SetupScreen implements Screen {
       const text = `P${pad + 1}: ${move} MOVE  ${key('pass')} PASS/SWITCH  ${key('shoot')} SHOOT/HIT  ${key('item')} ITEM  ${key('turbo')} TURBO`;
       drawText(ctx, text, VIEW.width / 2, 312 + pad * 13, { align: 'center', outline: INK });
     });
-    drawText(ctx, 'STEER AFTER SHOOTING TO BEND IT. GAMEPADS WORK TOO. M = MUTE', VIEW.width / 2, 342, { align: 'center', color: '#ffe14a', outline: INK });
+    drawText(ctx, 'RUN INTO YOUR OWN BOX TO GO IN GOAL. STEER AFTER SHOOTING TO BEND IT. M = MUTE', VIEW.width / 2, 342, { align: 'center', color: '#ffe14a', outline: INK });
   }
 }
 

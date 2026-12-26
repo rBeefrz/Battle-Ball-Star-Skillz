@@ -4,16 +4,18 @@ Newest first. Screenshots live in `docs/history/<version>/`.
 
 ## v0.2: into the garden, in 3D (26 December 2026, on the `3d` branch)
 
-The same match, now drawn in real-time 3D.
+The match, now drawn in real-time 3D.
 
 - A walled back garden with pop-up goals, ivy, a patio and a washing line
 - Jointed bobblehead characters built in code, standing in until the final models arrive
-- Two new teams, the Hedge Hoppers and the Gate Crashers
+- Two new teams, the Hedge Hoppers and the Gate Crashers, replace the original four
+- Smaller goals and no fixed keepers: the first player into their own box goes in goal, with keeper kit and gloves
 - Animated running, kicking, shoulder charges, falls, dives and celebrations
 
 | | |
 |---|---|
 | ![Title screen with both garden teams in front of the wall](docs/history/v0.2/title.jpg) | ![Stilts scores for the Gate Crashers](docs/history/v0.2/goal.jpg) |
+| ![Gravy chases a rebound out of the box while Scruff takes over in goal](docs/history/v0.2/rush-goalie.jpg) | |
 | ![Stilts fires a Comet Curl past frozen opponents](docs/history/v0.2/star-shot.jpg) | ![The Hedge Hoppers win 3-2](docs/history/v0.2/result.jpg) |
 
 ## v0.1: the pixel version (26 December 2026)

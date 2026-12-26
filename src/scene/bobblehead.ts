@@ -9,6 +9,7 @@ import { shirtTexture } from './textures.ts';
 const LEG_LENGTH = 15;
 const TORSO_LENGTH = 16;
 const BLACK = '#1d1c22';
+const GLOVE_WHITE = '#f8f8f2';
 
 export interface Outfit { character: Character; kit: Kit; isKeeper: boolean }
 
@@ -80,11 +81,18 @@ function buildArm({ character, kit, isKeeper }: Outfit, { torso, girth }: Measur
   lower.position.y = -length * 1.3;
   lower.add(assemble([
     part(new CapsuleGeometry(1.8 * thickness, length * 0.75, 4, 10), isKeeper ? kit.shirt : character.skin, { at: [0, -length * 0.5, 0] }),
-    part(new SphereGeometry(isKeeper ? 3.5 : 2.5 * thickness, 14, 10), isKeeper ? kit.trim : character.skin, { at: [0, -length * 1.25, 0], size: [0.85, 1.1, 1] }),
+    ...(isKeeper ? gloveParts(kit.trim, length) : [part(new SphereGeometry(2.5 * thickness, 14, 10), character.skin, { at: [0, -length * 1.25, 0], size: [0.85, 1.1, 1] })]),
   ]));
   upper.add(lower);
   return { upper, lower };
 }
+
+/** Big padded gloves, easy to spot from the far side of the garden. */
+const gloveParts = (cuffColor: string, armLength: number): BufferGeometry[] => [
+  part(new SphereGeometry(4.3, 16, 12), GLOVE_WHITE, { at: [0, -armLength * 1.35, 0], size: [0.72, 1.15, 1] }),
+  part(new CapsuleGeometry(1.4, 2.4, 4, 8), GLOVE_WHITE, { at: [0, -armLength * 1.2, 3.6], turn: [0.6, 0, 0] }),
+  part(new CylinderGeometry(2.7, 3, 2.4, 16), cuffColor, { at: [0, -armLength * 0.8, 0] }),
+];
 
 function buildLeg({ character, kit }: Outfit, { leg, girth }: Measures, side: -1 | 1): Limb {
   const thickness = 0.75 + girth * 0.25;

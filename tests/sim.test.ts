@@ -5,14 +5,13 @@ import { knockDown, startHit } from '../src/sim/contact.ts';
 import { ITEM_KINDS, useItem } from '../src/sim/items.ts';
 import { stepMatch } from '../src/sim/match.ts';
 import { takeBall } from '../src/sim/possession.ts';
-import { keeperOf } from '../src/sim/queries.ts';
 import { GOAL, PITCH } from '../src/sim/tuning.ts';
 import type { Match, Player } from '../src/sim/types.ts';
 import { newMatch, pad, run, runUntil, stagedMatch } from './helpers.ts';
 
 const HOME_STRIKER = 0;
 const HOME_WINGER = 1;
-const AWAY_STRIKER = 4;
+const AWAY_STRIKER = 3;
 
 function place(match: Match, id: number, x: number, y: number): Player {
   const player = match.players[id]!;
@@ -20,13 +19,6 @@ function place(match: Match, id: number, x: number, y: number): Player {
   player.stance = 'active';
   player.stanceTime = 0;
   return player;
-}
-
-function removeKeeper(match: Match): void {
-  const keeper = keeperOf(match, 'away');
-  keeper.stance = 'frozen';
-  keeper.stanceTime = Infinity;
-  keeper.position = { x: 400, y: 190 };
 }
 
 describe('match flow', () => {
@@ -69,7 +61,6 @@ describe('match flow', () => {
 describe('ball play', () => {
   test('a shot at an open goal scores for the shooter', () => {
     const match = stagedMatch();
-    removeKeeper(match);
     const shooter = place(match, HOME_STRIKER, 300, 0);
     takeBall(match, shooter);
     match.ball.position = { x: 312, y: 0 };
@@ -92,7 +83,8 @@ describe('ball play', () => {
 
   test('a keeper throws the ball out over an opponent standing in the way', () => {
     const match = stagedMatch();
-    const keeper = keeperOf(match, 'home');
+    const keeper = place(match, HOME_STRIKER, -430, 0);
+    run(match, 0.05);
     const receiver = place(match, HOME_WINGER, keeper.position.x + 260, 0);
     const camper = place(match, AWAY_STRIKER, keeper.position.x + 32, 0);
     camper.velocity = { x: 0, y: 0 };
@@ -108,7 +100,6 @@ describe('ball play', () => {
   test('steering after the shot bends the ball', () => {
     const landingY = (steer: number): number => {
       const match = stagedMatch({ controllerSides: ['home'] });
-      removeKeeper(match);
       const shooter = place(match, HOME_STRIKER, 0, 0);
       takeBall(match, shooter);
       shoot(match, shooter, 0.6, 0);
@@ -120,13 +111,74 @@ describe('ball play', () => {
 
   test('a bricked-up goal cannot be scored in', () => {
     const match = stagedMatch();
-    removeKeeper(match);
     match.teams.away.brickTime = 5;
     match.ball.position = { x: 400, y: 0 };
     match.ball.velocity = { x: 500, y: 0 };
     const events = run(match, 1);
     assert.ok(!events.some((event) => event.kind === 'goal'));
     assert.ok(match.ball.position.x < PITCH.halfLength);
+  });
+});
+
+describe('going in goal', () => {
+  test('nobody starts a match in goal', () => {
+    assert.ok(newMatch().players.every((player) => !player.isKeeper));
+  });
+
+  test('only the first player into their own box becomes the keeper', () => {
+    const match = stagedMatch({ controllerSides: ['home', 'home'] });
+    const first = place(match, HOME_STRIKER, -430, 0);
+    run(match, 0.05);
+    const second = place(match, HOME_WINGER, -430, 30);
+    run(match, 0.05);
+    assert.equal(first.isKeeper, true);
+    assert.equal(second.isKeeper, false);
+  });
+
+  test('the gloves pass on when the keeper leaves the box', () => {
+    const match = stagedMatch({ controllerSides: ['home', 'home'] });
+    const first = place(match, HOME_STRIKER, -430, 0);
+    const second = place(match, HOME_WINGER, -430, 40);
+    run(match, 0.05);
+    first.position = { x: 0, y: 0 };
+    run(match, 0.05);
+    assert.equal(first.isKeeper, false);
+    assert.equal(second.isKeeper, true);
+  });
+
+  test('the opposition box does not make anyone a keeper', () => {
+    const match = stagedMatch({ controllerSides: ['home'] });
+    const striker = place(match, HOME_STRIKER, 430, 0);
+    run(match, 0.05);
+    assert.equal(striker.isKeeper, false);
+  });
+
+  test('a player steering the keeper can dive with the hit button', () => {
+    const match = stagedMatch({ controllerSides: ['home'] });
+    const keeper = place(match, HOME_STRIKER, -435, 0);
+    run(match, 0.05, [pad()]);
+    run(match, 0.05, [pad({ shoot: true })]);
+    assert.equal(keeper.stance, 'dive');
+  });
+
+  test('a keeper cannot hold on to the ball for ever', () => {
+    const match = stagedMatch({ controllerSides: ['home'] });
+    const keeper = place(match, HOME_STRIKER, -435, 0);
+    place(match, HOME_WINGER, -200, 100);
+    run(match, 0.05, [pad()]);
+    takeBall(match, keeper);
+    const events = run(match, 5, [pad()]);
+    assert.ok(events.some((event) => event.kind === 'pass'));
+  });
+
+  test('CPU teams send somebody back to guard the goal', () => {
+    const match = newMatch();
+    let guardedSteps = 0;
+    for (let step = 0; step < 60 * 60; step += 1) {
+      stepMatch(match, []);
+      if (match.players.some((player) => player.isKeeper)) guardedSteps += 1;
+    }
+    assert.ok(guardedSteps > 60 * 20, `guarded for ${guardedSteps} steps`);
   });
 });
 

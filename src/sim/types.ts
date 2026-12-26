@@ -32,6 +32,7 @@ export interface Player {
   id: number;
   side: TeamSide;
   squadIndex: number;
+  /** True while this player is minding the goal; see goalkeeping.ts. */
   isKeeper: boolean;
   character: Character;
   position: Vec;
@@ -98,7 +99,7 @@ export interface Crate { position: Vec; item: ItemKind; life: number }
 export interface Slick { position: Vec; side: TeamSide; life: number }
 
 export type EventKind =
-  | 'whistle' | 'pass' | 'shot' | 'starShot' | 'bounce' | 'post' | 'hit' | 'whiff' | 'steal' | 'save'
+  | 'whistle' | 'pass' | 'shot' | 'starShot' | 'bounce' | 'post' | 'hit' | 'whiff' | 'steal' | 'save' | 'gloves'
   | 'goal' | 'crate' | 'pickup' | 'itemUsed' | 'slip' | 'starReady' | 'goldenGoal' | 'matchOver';
 
 export interface MatchEvent {

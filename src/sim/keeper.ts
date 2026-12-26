@@ -1,13 +1,15 @@
 import { clamp, distance, magnitude, scale, subtract, type Vec, vec } from '../core/vec.ts';
 import { deflect } from './ball.ts';
 import { passTo } from './kicking.ts';
-import { runTowards } from './movement.ts';
+import { recoverEnergy, runTowards } from './movement.ts';
 import { takeBall } from './possession.ts';
 import { addStarPower, attackDirection, ballOwner, emit, hasBall, nearestDistance, opponents, outfielders, ownGoal } from './queries.ts';
 import type { Match, Player } from './types.ts';
-import { GOAL, KEEPER, PITCH, STAR_SHOT, STEP } from './tuning.ts';
+import { GOAL, KEEPER, STAR_SHOT, STEP } from './tuning.ts';
 
+/** A keeper run by the CPU. */
 export function stepKeeper(match: Match, keeper: Player): void {
+  recoverEnergy(keeper);
   if (keeper.stance === 'dive') return trySave(match, keeper);
   if (keeper.stance !== 'active') {
     keeper.velocity = scale(keeper.velocity, 0.85);
@@ -15,15 +17,35 @@ export function stepKeeper(match: Match, keeper: Player): void {
   }
   if (hasBall(match, keeper)) return distribute(match, keeper);
   if (isThreatenedByShot(match, keeper)) return reactToShot(match, keeper);
-  moveTo(keeper, standingSpot(match, keeper));
+  moveTo(keeper, guardSpot(match, keeper));
   keeper.facing = vec(attackDirection(keeper.side), 0);
   smotherDribbler(match, keeper);
+}
+
+/** A keeper steered by a person: they do the running and diving, the gloves do the rest. */
+export function assistKeeper(match: Match, keeper: Player): void {
+  if (hasBall(match, keeper)) {
+    if (keeper.possessionTime > KEEPER.longestHold) throwOut(match, keeper);
+    return;
+  }
+  trySave(match, keeper);
+  if (keeper.stance === 'active') smotherDribbler(match, keeper);
+}
+
+/** Dives the way the keeper is running, or else towards the ball. */
+export function diveAcross(match: Match, keeper: Player): void {
+  if (keeper.stance !== 'active') return;
+  const isRunningAcross = Math.abs(keeper.velocity.y) > 20;
+  startDive(keeper, Math.sign(isRunningAcross ? keeper.velocity.y : match.ball.position.y - keeper.position.y) || 1);
 }
 
 function distribute(match: Match, keeper: Player): void {
   moveTo(keeper, keeper.position);
   keeper.facing = vec(attackDirection(keeper.side), 0);
-  if (keeper.possessionTime < KEEPER.holdTime) return;
+  if (keeper.possessionTime >= KEEPER.holdTime) throwOut(match, keeper);
+}
+
+function throwOut(match: Match, keeper: Player): void {
   const openness = (mate: Player): number => nearestDistance(mate.position, opponents(match, mate));
   const [mostOpen] = outfielders(match, keeper.side).sort((a, b) => openness(b) - openness(a));
   if (mostOpen) passTo(match, keeper, mostOpen);
@@ -32,7 +54,8 @@ function distribute(match: Match, keeper: Player): void {
 const isThreatenedByShot = (match: Match, keeper: Player): boolean =>
   match.ball.isShot && match.ball.velocity.x * attackDirection(keeper.side) < 0;
 
-function standingSpot(match: Match, keeper: Player): Vec {
+/** Between the ball and the goal, or on the ball when it runs loose close by. */
+export function guardSpot(match: Match, keeper: Player): Vec {
   const goal = ownGoal(keeper.side);
   const { ball } = match;
   const isLooseNearby = !ballOwner(match) && distance(ball.position, goal) < KEEPER.rushDistance;
@@ -40,7 +63,7 @@ function standingSpot(match: Match, keeper: Player): Vec {
   const ballAngle = ball.position.y / Math.max(60, Math.abs(ball.position.x - goal.x));
   return vec(
     goal.x + attackDirection(keeper.side) * KEEPER.lineOffset,
-    clamp(ballAngle * 38, 12 - GOAL.halfMouth, GOAL.halfMouth - 12),
+    clamp(ballAngle * KEEPER.angleCover, -1, 1) * (GOAL.halfMouth - 10),
   );
 }
 
@@ -116,6 +139,3 @@ function smotherDribbler(match: Match, keeper: Player): void {
   owner.touchCooldown = 0.5;
   takeBall(match, keeper);
 }
-
-export const keeperHome = (keeper: Player): Vec =>
-  vec(-attackDirection(keeper.side) * (PITCH.halfLength - KEEPER.lineOffset), 0);

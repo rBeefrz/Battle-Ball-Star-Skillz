@@ -31,10 +31,14 @@ export function tickTimers(player: Player): void {
 
 export function steer(match: Match, player: Player, intent: Intent): void {
   player.isSprinting = intent.turbo && player.energy > 0 && magnitude(intent.move) > 0.2 && player.stance === 'active';
-  const energyChange = player.isSprinting ? -RUN.energyDrain : RUN.energyRecovery;
-  player.energy = clamp(player.energy + energyChange * STEP, 0, 1);
+  if (player.isSprinting) player.energy = Math.max(0, player.energy - RUN.energyDrain * STEP);
+  else recoverEnergy(player);
   if (player.stance === 'active') runTowards(player, scale(limitLength(intent.move, 1), topSpeed(match, player)));
   else slideToHalt(player);
+}
+
+export function recoverEnergy(player: Player): void {
+  player.energy = Math.min(1, player.energy + RUN.energyRecovery * STEP);
 }
 
 function topSpeed(match: Match, player: Player): number {
