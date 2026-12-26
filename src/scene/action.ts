@@ -22,6 +22,8 @@ export interface Action {
   fall: Fall;
   /** Seconds spent celebrating; 0 when there is nothing to celebrate. */
   celebratingFor: number;
+  /** The other side has just scored. */
+  hasConceded: boolean;
   isKeeper: boolean;
   isReaching: boolean;
   /** Seconds a keeper has had the ball in their hands; 0 without it. */
@@ -35,5 +37,5 @@ export interface Action {
 
 export const AT_EASE: Action = {
   stance: 'active', previousStance: 'active', sinceStance: 0, stanceLeft: 0, speed: 0, strides: 0, isSprinting: false, sinceGettingUp: Infinity, charge: 0, sinceKick: Infinity,
-  kick: 'pass', fall: 'backwards', celebratingFor: 0, isKeeper: false, isReaching: false, holdingFor: 0, diveSide: 0, glance: 0, time: 0,
+  kick: 'pass', fall: 'backwards', celebratingFor: 0, hasConceded: false, isKeeper: false, isReaching: false, holdingFor: 0, diveSide: 0, glance: 0, time: 0,
 };

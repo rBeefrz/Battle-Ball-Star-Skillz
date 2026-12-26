@@ -21,7 +21,8 @@ interface Stamp { canvas: HTMLCanvasElement; textWidth: number; margin: number }
 
 const stamps = new Map<string, Stamp>();
 const ruler = createLayer(1, 1);
-const fontOf = (size: number): string => `${size / CAPITAL_SHARE}px "${FONT}"`;
+/** The game's typeface, for painting straight on to something. */
+export const fontOf = (size: number): string => `${size / CAPITAL_SHARE}px "${FONT}"`;
 
 export async function loadLettering(): Promise<void> {
   document.fonts.add(await new FontFace(FONT, `url(${FONT_FILE})`).load());

@@ -4,6 +4,7 @@ import {
 import type { Character, Kit } from '../data/teams.ts';
 import { shade } from '../render/canvas.ts';
 import { finishedMaterial } from './finishes.ts';
+import type { Mood } from './face.ts';
 import { buildHead, HEAD_LIFT } from './head.ts';
 import { type Mannerisms, mannerismsOf } from './mannerisms.ts';
 import { assemble, part } from './parts.ts';
@@ -63,6 +64,12 @@ export class Bobblehead {
     this.pelvis.position.y = this.legLength;
     this.pelvis.add(buildShorts(outfit.kit, measures), this.spine, ...this.legs.map((leg) => leg.upper));
     this.spine.add(buildTorso(outfit, measures), buildNeck(outfit, measures), this.head, ...this.arms.map((arm) => arm.upper));
+    this.show('smirk');
+  }
+
+  /** Puts on one of the faces that every head carries. */
+  show(mood: Mood): void {
+    for (const face of this.head.children) face.visible = face.name === mood;
   }
 }
 
@@ -73,7 +80,7 @@ function buildTorso({ character, kit }: Outfit, { torso, girth }: Measures): Mes
   // Starting at the back puts the middle of the texture on the chest.
   const geometry = new LatheGeometry(profile, 28, Math.PI);
   geometry.scale(1, 1, 0.82);
-  const mesh = new Mesh(part(geometry, '#ffffff', { finish: 'cloth' }), finishedMaterial({ map: shirtTexture(kit, character.skin) }));
+  const mesh = new Mesh(part(geometry, '#ffffff', { finish: 'cloth' }), finishedMaterial({ map: shirtTexture(kit, character) }));
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;

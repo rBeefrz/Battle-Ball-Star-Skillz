@@ -1,5 +1,5 @@
 import {
-  BufferAttribute, BufferGeometry, Color, Euler, Matrix4, Mesh, Quaternion, Vector3,
+  BufferAttribute, BufferGeometry, CapsuleGeometry, Color, Euler, Matrix4, Mesh, Quaternion, SphereGeometry, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type Finish, finishedMaterial, setFinish } from './finishes.ts';
@@ -29,4 +29,13 @@ export function assemble(parts: readonly BufferGeometry[]): Mesh {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+export const ball = (radius: number, detail = 16): SphereGeometry => new SphereGeometry(radius, detail, Math.ceil(detail * 0.7));
+
+/** A rounded rod from one point to another. */
+export function bar(from: Vector3, to: Vector3, radius: number, color: string, finish: Finish = 'plain'): BufferGeometry {
+  const along = to.clone().sub(from);
+  const { x, y, z } = new Euler().setFromQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), along.clone().normalize()));
+  return part(new CapsuleGeometry(radius, along.length(), 4, 8), color, { finish, at: from.clone().lerp(to, 0.5).toArray(), turn: [x, y, z] });
 }

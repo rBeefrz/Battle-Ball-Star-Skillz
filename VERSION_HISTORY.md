@@ -20,6 +20,7 @@ The match, now drawn in real-time 3D.
 - Solid bodies: players jostle and slip past each other instead of running through
 - Big, bounding strides, with a different amount of bounce for each player
 - Creased cotton shirts with stitching, blotchy skin, ribbed socks and strands in the hair, instead of one glossy plastic
+- Faces that react: gritted teeth, grins, long faces and crossed-out eyes; and a number on every back
 - A lower wall on the near side, so it no longer hides legs or the ball
 
 | | |

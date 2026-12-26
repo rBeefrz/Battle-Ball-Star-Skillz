@@ -1,7 +1,8 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
 import { Random } from '../core/random.ts';
-import type { Kit, ShirtPattern } from '../data/teams.ts';
-import { type Ctx, shade } from '../render/canvas.ts';
+import type { Character, Kit, ShirtPattern } from '../data/teams.ts';
+import { type Ctx, INK, shade } from '../render/canvas.ts';
+import { fontOf } from '../render/lettering.ts';
 import { GOAL_ZONE, PITCH } from '../sim/tuning.ts';
 
 type Painter = (ctx: Ctx) => void;
@@ -239,9 +240,30 @@ function paintStitching(ctx: Ctx): void {
     else ctx.lineTo(middle + x, y);
   }
   ctx.stroke();
+  ctx.setLineDash([]);
 }
 
-export const shirtTexture = (kit: Kit, skin: string): CanvasTexture => paint(SHIRT_WIDTH * SHIRT_SHARPNESS, SHIRT_HEIGHT * SHIRT_SHARPNESS, (ctx) => {
+const NUMBER = { size: 92, bottom: 188, narrowing: 0.74 };
+
+/** The back of the shirt is where the two ends of the picture meet, so each end gets half of the number. */
+function paintNumber(ctx: Ctx, number: number): void {
+  ctx.font = fontOf(NUMBER.size);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 15;
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = '#ffffff';
+  for (const back of [0, SHIRT_WIDTH]) {
+    ctx.save();
+    ctx.translate(back, NUMBER.bottom);
+    ctx.scale(NUMBER.narrowing, 1);
+    ctx.strokeText(String(number), 0, 0);
+    ctx.fillText(String(number), 0, 0);
+    ctx.restore();
+  }
+}
+
+export const shirtTexture = (kit: Kit, { skin, number }: Character): CanvasTexture => paint(SHIRT_WIDTH * SHIRT_SHARPNESS, SHIRT_HEIGHT * SHIRT_SHARPNESS, (ctx) => {
   ctx.scale(SHIRT_SHARPNESS, SHIRT_SHARPNESS);
   ctx.fillStyle = kit.shirt;
   ctx.fillRect(0, 0, SHIRT_WIDTH, SHIRT_HEIGHT);
@@ -249,6 +271,7 @@ export const shirtTexture = (kit: Kit, skin: string): CanvasTexture => paint(SHI
   SHIRT_PAINTERS[kit.pattern ?? 'stripe'](ctx);
   paintCollar(ctx, kit.trim, skin);
   paintStitching(ctx);
+  paintNumber(ctx, number);
 });
 
 /** Uneven muddy streaks that thin out at both ends and along the edges. */

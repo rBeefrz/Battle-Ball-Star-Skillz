@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import type { Action } from './action.ts';
 import type { Bobblehead } from './bobblehead.ts';
 import { type BodyFrame, easeInto, lookUp, turn } from './bodyFrame.ts';
+import { moodOf } from './moods.ts';
 import { recordedFrame } from './recordedMoves.ts';
 
 /** Joint angles in radians. Pairs are [their right, their left]; negative x-turns swing a limb forwards. */
@@ -118,6 +119,7 @@ const slidingTackle = (time: number): Pose => ({
 
 /** Recorded movement where we have it, hand-made poses everywhere else. */
 export function animate(figure: Bobblehead, action: Action, seconds: number): void {
+  figure.show(moodOf(action));
   if (action.stance === 'frozen') return;
   const frame = recordedFrame(action, figure.mannerisms) ?? toFrame(choosePose(action));
   const isPlaying = action.stance === 'active' && action.celebratingFor === 0;

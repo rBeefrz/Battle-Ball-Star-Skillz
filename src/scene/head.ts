@@ -1,11 +1,11 @@
 import {
-  type BufferGeometry, CapsuleGeometry, CylinderGeometry, Euler, LatheGeometry, Matrix4, type Mesh, Quaternion, SphereGeometry, TorusGeometry, Vector2, Vector3,
+  type BufferGeometry, CylinderGeometry, Euler, LatheGeometry, Matrix4, type Mesh, TorusGeometry, Vector2, Vector3,
 } from 'three';
 import { Random } from '../core/random.ts';
 import type { Accessory, Character, HairStyle } from '../data/teams.ts';
 import { shade } from '../render/canvas.ts';
-import type { Finish } from './finishes.ts';
-import { assemble, part, type Placement } from './parts.ts';
+import { buildFace, MOODS } from './face.ts';
+import { assemble, ball, bar, part, type Placement } from './parts.ts';
 import { beardColor, buildSkull, isBeard, isScalp, onFace, onSkull } from './skull.ts';
 
 /** Height of the head's centre above the shoulders. */
@@ -13,8 +13,6 @@ export const HEAD_LIFT = 12.5;
 
 type Parts = BufferGeometry[];
 type Triple = [number, number, number];
-
-const ball = (radius: number, detail = 16): SphereGeometry => new SphereGeometry(radius, detail, Math.ceil(detail * 0.7));
 
 const finishedHeads = new Map<string, Mesh>();
 
@@ -26,75 +24,28 @@ export function buildHead(character: Character): Mesh {
 }
 
 function sculptHead(character: Character): Mesh {
-  return assemble([
-    buildSkull(character), ...ears(character), ...eyes(character), ...brows(character), ...noseAndMouth(character),
+  const head = assemble([
+    buildSkull(character), ...ears(character), ...nose(character),
     ...hair(character), ...(character.beard === 'full' ? beard(character) : []),
     ...(character.accessories ?? []).flatMap((accessory) => ACCESSORIES[accessory]()),
   ]);
+  head.add(...MOODS.map((mood) => buildFace(character, mood)));
+  return head;
 }
 
 // ---- Face ----------------------------------------------------------------
-
-const EYE = { x: 4.1, y: 0.9, radius: 2.45 };
 
 const ears = ({ skin }: Character): Parts => [-1, 1].flatMap((side) => [
   part(ball(4), skin, { finish: 'skin', at: [side * 11.9, -1.6, -0.8], turn: [0, side * -0.7, side * -0.16], size: [0.42, 1.12, 0.86] }),
   part(ball(2.7), shade(skin, 0.8), { finish: 'skin', at: [side * 12.5, -1.4, 0.1], turn: [0, side * -0.7, side * -0.16], size: [0.36, 1.1, 0.75] }),
 ]);
 
-/** How far the lids come down over the eye, as a tilt: heavy lids look sure of themselves. */
-const LIDS = { upper: -0.36, lower: 0.36 };
-
-function eyes({ skin, eyes: iris, jaw = 0.5, eyeSize = 1 }: Character): Parts {
-  const radius = EYE.radius * eyeSize;
-  return [-1, 1].flatMap((side) => {
-    const { x, y, z } = onFace(side * EYE.x, EYE.y, jaw).add(new Vector3(0, 0, -1.05));
-    const slant = side * 0.1;
-    const inFront = (depth: number, up = 0, across = 0): Triple => [x + across * eyeSize, y + up * eyeSize, z + depth * eyeSize];
-    const lid = (from: number, tilt: number, color: string): BufferGeometry =>
-      part(new SphereGeometry(radius * 1.1, 20, 8, 0, Math.PI * 2, from, Math.PI / 2), color, { finish: 'skin', at: [x, y, z], turn: [tilt, side * 0.25, slant], size: [1.14, 1, 1] });
-    return [
-      part(ball(radius, 20), '#fdfaf4', { at: [x, y, z], size: [1.1, 0.95, 1] }),
-      part(ball(1.4, 14), iris, { at: inFront(1.95), size: [eyeSize, eyeSize, 0.5 * eyeSize] }),
-      part(ball(0.8, 10), '#120c0a', { at: inFront(2.35), size: [eyeSize, eyeSize, 0.5 * eyeSize] }),
-      part(ball(0.36, 6), '#ffffff', { at: inFront(2.7, 0.45, 0.42) }),
-      lid(0, LIDS.upper, shade(skin, 0.92)),
-      lid(Math.PI / 2, LIDS.lower, shade(skin, 0.97)),
-    ];
-  });
-}
-
-/** Low towards the nose, and one raised higher than the other: everybody here fancies their chances. */
-function brows({ hair: color, jaw = 0.5, browSize = 1 }: Character): Parts {
-  const paint = shade(color, 0.72);
-  return [-1, 1].flatMap((side) => {
-    const lift = side > 0 ? 0.9 : 0;
-    const inner = onFace(side * 1.9, 3.7 + lift * 0.4, jaw);
-    const middle = onFace(side * 5, 5.1 + lift, jaw);
-    const outer = onFace(side * 7.5, 4 + lift, jaw);
-    return [bar(inner, middle, 0.85 * browSize, paint, 'hair'), bar(middle, outer, 0.6 * browSize, paint, 'hair')];
-  });
-}
-
-/** A rounded rod from one point to another. */
-function bar(from: Vector3, to: Vector3, radius: number, color: string, finish: Finish = 'plain'): BufferGeometry {
-  const along = to.clone().sub(from);
-  const { x, y, z } = new Euler().setFromQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), along.clone().normalize()));
-  return part(new CapsuleGeometry(radius, along.length(), 4, 8), color, { finish, at: from.clone().lerp(to, 0.5).toArray(), turn: [x, y, z] });
-}
-
-function noseAndMouth({ skin, jaw = 0.5 }: Character): Parts {
-  const nose = shade(skin, 0.97);
-  const smirk = Array.from({ length: 9 }, (_, index) => {
-    const share = index / 4 - 1;
-    return onFace(share * 3.7, -6.4 + share ** 2 * 0.75 + share * 0.5, jaw);
-  });
+function nose({ skin, jaw = 0.5 }: Character): Parts {
+  const paint = shade(skin, 0.97);
   return [
-    part(ball(1.75), nose, { finish: 'skin', at: onFace(0, -2.2, jaw).add(new Vector3(0, 0, 0.75)).toArray(), size: [1, 0.85, 1.05] }),
-    part(ball(1.4), nose, { finish: 'skin', at: onFace(0, 0, jaw).add(new Vector3(0, 0, -0.1)).toArray(), turn: [-0.22, 0, 0], size: [0.72, 2, 0.8] }),
-    ...[-1, 1].map((side) => part(ball(0.95), nose, { finish: 'skin', at: onFace(side * 1.45, -2.6, jaw).toArray() })),
-    ...smirk.slice(1).map((point, index) => bar(smirk[index]!, point, 0.3, '#7a3a33')),
-    part(ball(1.5), shade(skin, 0.86), { finish: 'skin', at: onFace(0.2, -7.2, jaw).add(new Vector3(0, 0, -0.35)).toArray(), size: [1.35, 0.4, 0.5] }),
+    part(ball(1.75), paint, { finish: 'skin', at: onFace(0, -2.2, jaw).add(new Vector3(0, 0, 0.75)).toArray(), size: [1, 0.85, 1.05] }),
+    part(ball(1.4), paint, { finish: 'skin', at: onFace(0, 0, jaw).add(new Vector3(0, 0, -0.1)).toArray(), turn: [-0.22, 0, 0], size: [0.72, 2, 0.8] }),
+    ...[-1, 1].map((side) => part(ball(0.95), paint, { finish: 'skin', at: onFace(side * 1.45, -2.6, jaw).toArray() })),
   ];
 }
 

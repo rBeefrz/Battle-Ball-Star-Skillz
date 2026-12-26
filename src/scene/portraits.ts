@@ -3,6 +3,7 @@ import type { Character, Kit } from '../data/teams.ts';
 import { Bobblehead } from './bobblehead.ts';
 import type { Stage } from './stage.ts';
 
+/** Full-length pictures are for the winners, so everybody in them is grinning. */
 export type Framing = 'bust' | 'full';
 
 const SIZE: Record<Framing, { width: number; height: number }> = { bust: { width: 270, height: 186 }, full: { width: 260, height: 340 } };
@@ -27,6 +28,7 @@ export class Portraits {
     const { width, height } = SIZE[framing];
     const figure = new Bobblehead({ character, kit, isKeeper: false });
     figure.root.rotation.y = 0.28;
+    if (framing === 'full') figure.show('grin');
     figure.arms.forEach((arm, side) => { arm.upper.rotation.z = side === 0 ? -0.3 : 0.3; arm.lower.rotation.x = -0.4; });
     const { renderer, scene: { environment } } = this.stage;
     const { scene, camera } = this.studio(figure, framing, width / height);

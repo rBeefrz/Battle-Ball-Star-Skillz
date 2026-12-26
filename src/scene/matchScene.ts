@@ -191,6 +191,7 @@ export class MatchScene {
     const { stance, previousStance, sinceStance, strides, sinceGettingUp, sinceKick, kick, fall, celebratingFor, holdingFor, diveSide } = actor;
     return {
       stance, previousStance, sinceStance, strides, sinceGettingUp, sinceKick, kick, fall, celebratingFor, holdingFor, diveSide,
+      hasConceded: match.phase === 'goal' && player.side !== match.lastScoringSide,
       isSprinting: player.isSprinting, isKeeper: player.isKeeper,
       stanceLeft: player.stanceTime, speed: magnitude(player.velocity), charge: player.charge,
       isReaching: player.isKeeper && match.ball.isShot, glance: glanceAtBall(match, player, actor.body.rotation.y), time: this.time + player.id,
