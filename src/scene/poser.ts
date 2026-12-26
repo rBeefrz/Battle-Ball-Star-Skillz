@@ -1,33 +1,18 @@
-import type { Stance } from '../sim/types.ts';
+import { Vector3 } from 'three';
+import type { Action } from './action.ts';
 import type { Bobblehead } from './bobblehead.ts';
+import { type BodyFrame, easeInto, turn } from './bodyFrame.ts';
+import { recordedFrame } from './recordedMoves.ts';
 
-/** What a figure is doing right now, in terms the animation understands. */
-export interface Action {
-  stance: Stance;
-  speed: number;
-  /** Distance run, which drives the legs. */
-  travelled: number;
-  charge: number;
-  /** Seconds since the last kick. */
-  sinceKick: number;
-  isCelebrating: boolean;
-  isReaching: boolean;
-  /** Which way a keeper dives, seen from behind: -1 left, 1 right. */
-  diveSide: number;
-  time: number;
-}
-
-/** Joint angles in radians. Pairs are [left, right]; negative x-turns swing a limb forwards. */
+/** Joint angles in radians. Pairs are [their right, their left]; negative x-turns swing a limb forwards. */
 interface Pose {
   fall: number; roll: number; lean: number; twist: number; hop: number; nod: number;
   hips: [number, number]; knees: [number, number];
   shoulders: [number, number]; armSpread: [number, number]; elbows: [number, number];
 }
 
-const STRIDE_LENGTH = 52;
 const FULL_RUN = 170;
 const KICK_TIME = 0.28;
-const SMOOTHING = 20;
 
 const standing = (time: number): Pose => ({
   fall: 0, roll: 0, lean: 0.05, twist: 0, hop: 0, nod: Math.sin(time * 2.4) * 0.03,
@@ -47,9 +32,9 @@ function choosePose(action: Action): Pose {
   return pose;
 }
 
-function running({ travelled, speed, time }: Action): Pose {
+function running({ strides, speed, time }: Action): Pose {
   const effort = Math.min(1.25, speed / FULL_RUN);
-  const phase = (travelled / STRIDE_LENGTH) * Math.PI * 2;
+  const phase = strides * Math.PI * 2;
   const swing = Math.sin(phase) * effort;
   const kneeBend = (offset: number): number => 0.25 + Math.max(0, Math.cos(phase + offset)) * 1.45 * effort;
   return {
@@ -108,31 +93,23 @@ function followThrough(pose: Pose, progress: number): void {
   pose.shoulders[0] = -1;
 }
 
-/** Eases every joint towards the pose for this action, so changes never snap. */
-export function applyPose(figure: Bobblehead, action: Action, seconds: number): void {
+/** Hop heights were drawn for a leg of this length. */
+const TYPICAL_LEG = 17;
+
+function toFrame(pose: Pose): BodyFrame {
+  const arm = (side: 0 | 1) => ({
+    upper: turn(pose.shoulders[side], 0, (side === 0 ? -1 : 1) * pose.armSpread[side]), lower: turn(pose.elbows[side]),
+  });
+  const leg = (side: 0 | 1) => ({ upper: turn(pose.hips[side]), lower: turn(pose.knees[side]) });
+  return {
+    tilt: turn(pose.fall, 0, pose.roll), pelvis: turn(0), spine: turn(pose.lean, pose.twist),
+    head: turn(pose.nod - pose.lean * 0.7, -pose.twist * 0.8),
+    arms: [arm(0), arm(1)], legs: [leg(0), leg(1)], hips: new Vector3(0, 1 + pose.hop / TYPICAL_LEG, 0),
+  };
+}
+
+/** Recorded movement where we have it, hand-made poses everywhere else. */
+export function animate(figure: Bobblehead, action: Action, seconds: number): void {
   if (action.stance === 'frozen') return;
-  const pose = choosePose(action);
-  const blend = 1 - Math.exp(-SMOOTHING * seconds);
-  const ease = (current: number, target: number): number => current + (target - current) * blend;
-
-  figure.tilt.rotation.x = ease(figure.tilt.rotation.x, pose.fall);
-  figure.tilt.rotation.z = ease(figure.tilt.rotation.z, pose.roll);
-  const lying = Math.max(Math.abs(figure.tilt.rotation.x), Math.abs(figure.tilt.rotation.z)) / (Math.PI / 2);
-  figure.tilt.position.y = lying * 6;
-  figure.pelvis.position.y = ease(figure.pelvis.position.y, figure.legLength + pose.hop);
-  figure.spine.rotation.x = ease(figure.spine.rotation.x, pose.lean);
-  figure.spine.rotation.y = ease(figure.spine.rotation.y, pose.twist);
-  figure.head.rotation.x = ease(figure.head.rotation.x, pose.nod - pose.lean * 0.7);
-  figure.head.rotation.y = ease(figure.head.rotation.y, -pose.twist * 0.8);
-
-  for (const side of [0, 1] as const) {
-    const outwards = side === 0 ? -1 : 1;
-    const { [side]: arm } = figure.arms;
-    const { [side]: leg } = figure.legs;
-    arm.upper.rotation.x = ease(arm.upper.rotation.x, pose.shoulders[side]);
-    arm.upper.rotation.z = ease(arm.upper.rotation.z, outwards * pose.armSpread[side]);
-    arm.lower.rotation.x = ease(arm.lower.rotation.x, pose.elbows[side]);
-    leg.upper.rotation.x = ease(leg.upper.rotation.x, pose.hips[side]);
-    leg.lower.rotation.x = ease(leg.lower.rotation.x, pose.knees[side]);
-  }
+  easeInto(figure, recordedFrame(action) ?? toFrame(choosePose(action)), seconds);
 }

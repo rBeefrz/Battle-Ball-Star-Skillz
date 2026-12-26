@@ -1,8 +1,10 @@
+import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { build } from 'esbuild';
 
 const PORT = Number(process.env.PORT ?? 5173);
+const RECORDED_MOTION = 'art/source/motion.json';
 const ART_TYPES = /\.(png|webp|jpe?g)$/;
 const NOT_IN_GAME = /^(source|concepts|inspiration)\//;
 
@@ -21,6 +23,19 @@ const artPlugin = {
   },
 };
 
+/** Recorded movement baked by `npm run motion`. It stays out of git, so it is often not there. */
+const motionPlugin = {
+  name: 'motion',
+  setup({ onResolve, onLoad }) {
+    onResolve({ filter: /^virtual:motion$/ }, () => ({ path: 'motion', namespace: 'motion' }));
+    onLoad({ filter: /.*/, namespace: 'motion' }, async () => {
+      const hasRecordings = existsSync(RECORDED_MOTION);
+      if (!hasRecordings) console.log('No recorded movement found: using the built-in animation');
+      return { contents: hasRecordings ? await readFile(RECORDED_MOTION, 'utf8') : '{}', loader: 'json' };
+    });
+  },
+};
+
 async function toDataUrl(file) {
   const extension = file.split('.').pop().replace('jpg', 'jpeg');
   return `data:image/${extension};base64,${(await readFile(`art/${file}`)).toString('base64')}`;
@@ -29,7 +44,7 @@ async function toDataUrl(file) {
 /** Bundles the whole game into one self-contained HTML page. */
 async function buildPage() {
   const result = await build({
-    entryPoints: ['src/main.ts'], bundle: true, minify: true, format: 'esm', target: 'es2022', write: false, plugins: [artPlugin],
+    entryPoints: ['src/main.ts'], bundle: true, minify: true, format: 'esm', target: 'es2022', write: false, plugins: [artPlugin, motionPlugin],
   });
   const script = result.outputFiles[0].text.replaceAll('</script', '<\\/script');
   const shell = await readFile('src/index.html', 'utf8');

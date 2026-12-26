@@ -8,10 +8,11 @@ import { type Effects, MAX_PARTICLES } from '../render/effects.ts';
 import { drawItemIcon } from '../render/icons.ts';
 import { attackDirection, bodyScale } from '../sim/queries.ts';
 import { GOAL, ITEM, PITCH, STAR_SHOT } from '../sim/tuning.ts';
-import type { Crate, ItemKind, Match, Player, TeamSide } from '../sim/types.ts';
+import type { Crate, ItemKind, Match, Player, Stance, TeamSide } from '../sim/types.ts';
 import { Bobblehead } from './bobblehead.ts';
 import { headingOf, toWorld } from './coordinates.ts';
-import { type Action, applyPose } from './poser.ts';
+import type { Action } from './action.ts';
+import { animate } from './poser.ts';
 import type { Stage } from './stage.ts';
 import { ballTexture, brickTexture } from './textures.ts';
 
@@ -22,7 +23,10 @@ const TURN_SPEED = 14;
 const SIDES: readonly TeamSide[] = ['home', 'away'];
 
 /** Each player has two outfits ready, so that going in goal is an instant change. */
-interface Actor { body: Group; outfield: Bobblehead; keeper: Bobblehead; ring: Mesh; ice: Mesh; travelled: number; sinceKick: number }
+interface Actor {
+  body: Group; outfield: Bobblehead; keeper: Bobblehead; ring: Mesh; ice: Mesh;
+  strides: number; sinceKick: number; stance: Stance; previousStance: Stance; sinceStance: number; diveSide: number;
+}
 
 const flatMaterial = (color: string, opacity = 1): MeshBasicMaterial =>
   new MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
@@ -61,6 +65,9 @@ export class MatchScene {
 
   dispose(): void {
     this.stage.scene.remove(this.group);
+    this.group.traverse((item) => {
+      if (item instanceof Mesh) item.geometry.dispose();
+    });
   }
 
   private createActor(match: Match, player: Player): Actor {
@@ -78,7 +85,7 @@ export class MatchScene {
     body.rotation.y = headingOf(player.facing);
     body.add(outfield.root, keeper.root, ice);
     this.group.add(body, ring);
-    return { body, outfield, keeper, ring, ice, travelled: 0, sinceKick: Infinity };
+    return { body, outfield, keeper, ring, ice, strides: 0, sinceKick: Infinity, stance: 'active', previousStance: 'active', sinceStance: 0, diveSide: 0 };
   }
 
   private createBall(): Mesh {
@@ -125,14 +132,15 @@ export class MatchScene {
     const { body, outfield, keeper, ring, ice } = actor;
     const figure = player.isKeeper ? keeper : outfield;
     const speed = magnitude(player.velocity);
-    actor.travelled += speed * seconds;
+    actor.strides += (speed * seconds) / strideLength(figure);
     actor.sinceKick += seconds;
+    this.followStance(actor, player, seconds);
     const isCelebrating = match.phase === 'goal' && player.side === match.lastScoringSide;
 
     body.position.copy(toWorld(player.position));
     body.scale.setScalar(bodyScale(player));
     this.turnTowards(body, isCelebrating ? 0 : headingOf(player.facing), seconds);
-    applyPose(figure, this.describe(match, player, actor, isCelebrating), seconds);
+    animate(figure, this.describe(match, player, actor, isCelebrating), seconds);
 
     ice.visible = player.stance === 'frozen';
     const isBlinking = player.protection > 0 && player.stance === 'active' && Math.floor(this.time * 14) % 2 === 0;
@@ -142,12 +150,21 @@ export class MatchScene {
   }
 
   private describe(match: Match, player: Player, actor: Actor, isCelebrating: boolean): Action {
-    const facing = headingOf(player.facing);
+    const { stance, previousStance, sinceStance, strides, sinceKick, diveSide } = actor;
     return {
-      stance: player.stance, speed: magnitude(player.velocity), travelled: actor.travelled, charge: player.charge,
-      sinceKick: actor.sinceKick, isCelebrating, isReaching: player.isKeeper && match.ball.isShot,
-      diveSide: Math.sign(-Math.sin(facing) * player.velocity.y), time: this.time + player.id,
+      stance, previousStance, sinceStance, strides, sinceKick, diveSide, isCelebrating,
+      stanceLeft: player.stanceTime, speed: magnitude(player.velocity), charge: player.charge,
+      isReaching: player.isKeeper && match.ball.isShot, time: this.time + player.id,
     };
+  }
+
+  private followStance(actor: Actor, player: Player, seconds: number): void {
+    actor.sinceStance += seconds;
+    if (actor.stance === player.stance) return;
+    actor.previousStance = actor.stance;
+    actor.stance = player.stance;
+    actor.sinceStance = 0;
+    if (player.stance === 'dive') actor.diveSide = Math.sign(-Math.sin(headingOf(player.facing)) * player.velocity.y);
   }
 
   private turnTowards(body: Group, heading: number, seconds: number): void {
@@ -282,6 +299,9 @@ export class MatchScene {
     this.stage.look(from, at);
   }
 }
+
+/** Short legs take more steps to cover the same ground. */
+const strideLength = ({ legLength }: Bobblehead): number => 26 + legLength * 1.7;
 
 function roll(mesh: Mesh, velocity: Vec, seconds: number): void {
   const speed = magnitude(velocity);

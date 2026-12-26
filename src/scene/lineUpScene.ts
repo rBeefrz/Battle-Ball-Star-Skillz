@@ -1,7 +1,8 @@
 import { Group, Vector3 } from 'three';
 import type { Team } from '../data/teams.ts';
 import { Bobblehead } from './bobblehead.ts';
-import { applyPose } from './poser.ts';
+import { AT_EASE } from './action.ts';
+import { animate } from './poser.ts';
 import type { Stage } from './stage.ts';
 
 const SPACING = 40;
@@ -33,10 +34,7 @@ export class LineUpScene {
   update(time: number, seconds: number): void {
     this.figures.forEach((figure, index) => {
       const turnToCheer = Math.floor(time / 1.6) % this.figures.length === index;
-      applyPose(figure, {
-        stance: 'active', speed: 0, travelled: 0, charge: 0, sinceKick: Infinity, isReaching: false, diveSide: 0,
-        isCelebrating: turnToCheer, time: time + index * 0.7,
-      }, seconds);
+      animate(figure, { ...AT_EASE, isCelebrating: turnToCheer, time: time + index * 0.7 }, seconds);
     });
     const sway = Math.sin(time * 0.25) * 26;
     this.stage.look(new Vector3(sway, 74, 215), new Vector3(sway * 0.2, 53, LINE_Z));

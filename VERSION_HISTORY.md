@@ -10,6 +10,8 @@ The match, now drawn in real-time 3D.
 - Jointed bobblehead characters built in code, standing in until the final models arrive
 - Two new teams, the Hedge Hoppers and the Gate Crashers, replace the original four
 - Smaller goals and no fixed keepers: the first player into their own box goes in goal, with keeper kit and gloves
+- Characters sculpted to match their design sheets: hair, faces, kits and boots
+- Optional Mixamo movement for running, kicking, sliding, falling, diving and cheering (local builds only)
 - Animated running, kicking, shoulder charges, falls, dives and celebrations
 
 | | |

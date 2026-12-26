@@ -177,11 +177,24 @@ const SHIRT_PAINTERS: Record<ShirtPattern, Painter> = {
   },
 };
 
-export const shirtTexture = (kit: Kit): CanvasTexture => paint(SHIRT_WIDTH, SHIRT_HEIGHT, (ctx) => {
+/** A V-neck: skin showing inside a trimmed edge. */
+function paintCollar(ctx: Ctx, trim: string, skin: string): void {
+  const middle = SHIRT_WIDTH / 2;
+  ctx.beginPath();
+  for (const [x, y] of [[-46, 0], [-46, 38], [0, 82], [46, 38], [46, 0]] as const) ctx.lineTo(middle + x, y);
+  ctx.fillStyle = skin;
+  ctx.fill();
+  ctx.strokeStyle = trim;
+  ctx.lineWidth = 7;
+  ctx.stroke();
+}
+
+export const shirtTexture = (kit: Kit, skin: string): CanvasTexture => paint(SHIRT_WIDTH, SHIRT_HEIGHT, (ctx) => {
   ctx.fillStyle = kit.shirt;
   ctx.fillRect(0, 0, SHIRT_WIDTH, SHIRT_HEIGHT);
   ctx.fillStyle = kit.trim;
   SHIRT_PAINTERS[kit.pattern ?? 'stripe'](ctx);
+  paintCollar(ctx, kit.trim, skin);
 });
 
 export const ballTexture = (): CanvasTexture => paint(256, 128, (ctx) => {

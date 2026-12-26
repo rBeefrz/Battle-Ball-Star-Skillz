@@ -96,6 +96,7 @@ function startDive(keeper: Player, direction: number): void {
   keeper.stance = 'dive';
   keeper.stanceTime = KEEPER.diveTime;
   keeper.velocity = vec(0, direction * KEEPER.diveSpeed);
+  keeper.facing = vec(attackDirection(keeper.side), 0);
 }
 
 function trySave(match: Match, keeper: Player): void {

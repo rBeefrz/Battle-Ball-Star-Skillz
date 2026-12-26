@@ -40,10 +40,17 @@ See how the game has changed in the [version history](VERSION_HISTORY.md).
 | `src/sim` | The match itself: rules, physics, AI. Runs at a fixed 60 steps a second, is seeded, and never touches the browser. |
 | `src/sim/tuning.ts` | Every number that affects feel or balance. |
 | `src/scene` | The 3D world (three.js): garden, jointed characters, animation, camera. It only reads the match. |
+| `tools/bakeMotion.mjs` | Turns Mixamo downloads into movement for our characters. See below. |
 | `src/render`, `src/audio` | Text, icons, particles and sound, driven by `match.events`. |
 | `src/input`, `src/ui` | Keyboard, gamepads and menus. |
 | `src/data/teams.ts` | Teams, characters, stats. |
 | `art/` | Optional `logo` and `icons` pictures that replace the built-in ones, and the [image brief](art/concepts/IMAGE_BRIEF.md). |
+
+### Recorded movement
+
+The game has its own simple animation. To use Mixamo movement on your computer instead, download the clips listed in
+`tools/bakeMotion.mjs` as FBX (binary, without skin, 30 fps) into `art/source/`, run `npm run motion`, and refresh.
+Neither the downloads nor the converted file belong in this public repository, so git ignores both.
 
 ```sh
 npm test           # behaviour tests

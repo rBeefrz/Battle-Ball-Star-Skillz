@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "node build.mjs --serve",
     "build": "node build.mjs",
+    "motion": "node tools/bakeMotion.mjs",
     "test": "node --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "balance": "node tests/balance.ts rookie & node tests/balance.ts pro & node tests/balance.ts legend & wait"

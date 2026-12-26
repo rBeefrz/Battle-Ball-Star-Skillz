@@ -8,6 +8,8 @@ import { buildGarden } from './garden.ts';
 import { type Projector, toWorld } from './coordinates.ts';
 
 const SLOW_FRAME = 1 / 40;
+/** Longer frames than this come from loading or switching tabs, not from drawing. */
+const LOADING_HITCH = 0.08;
 const FASTEST_ADJUSTMENT = 1.2;
 const LOWEST_SHARPNESS = 0.6;
 const SUN_OFFSET = new Vector3(-190, 420, 210);
@@ -73,8 +75,7 @@ export class Stage {
 
   /** Slower computers get a slightly softer picture instead of a jerky one. */
   private keepSmooth(seconds: number): void {
-    const isPauseOrTabSwitch = seconds > 0.25;
-    if (isPauseOrTabSwitch) return;
+    if (seconds > LOADING_HITCH) return;
     this.averageFrame += (seconds - this.averageFrame) * 0.05;
     this.sinceAdjustment += seconds;
     if (this.averageFrame < SLOW_FRAME || this.sinceAdjustment < FASTEST_ADJUSTMENT || this.sharpness <= LOWEST_SHARPNESS) return;

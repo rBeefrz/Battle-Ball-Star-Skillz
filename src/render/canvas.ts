@@ -19,9 +19,9 @@ export function fillEllipse(ctx: Ctx, x: number, y: number, radiusX: number, rad
 }
 
 export function shade(hex: string, factor: number): string {
-  const channel = (start: number): number =>
-    Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(start, start + 2), 16) * factor)));
-  return `rgb(${channel(1)},${channel(3)},${channel(5)})`;
+  const channel = (start: number): string =>
+    Math.min(255, Math.round(parseInt(hex.slice(start, start + 2), 16) * factor)).toString(16).padStart(2, '0');
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
 }
 
 /** Surrounds everything already drawn on the layer with a one-pixel outline. */
