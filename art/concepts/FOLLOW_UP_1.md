@@ -49,7 +49,7 @@ Empty back-garden football pitch from an original arcade video game, matching th
 
 A small rectangular lawn completely enclosed by a tall red-brick garden wall that the ball can bounce off. Scruffy, well-worn grass with muddy patches in front of the goals and around the middle. Hand-painted wobbly white lines, with a large gold star inside a red ring at the centre. A small pop-up goal with a bright orange frame and white net at each short end. A strip of paving slabs along the near side with a storage box, a watering can and a spare football.
 
-Festive winter mood: strings of coloured lights along the wall, a few paper crowns and crackers left on the paving, frost on the wall tops, warm light glowing from the windows of invented red-brick houses behind the wall, pale winter sky.
+Bright late-afternoon mood: long soft shadows, ivy on parts of the wall, a wooden gate, a washing line with plain colourful football shirts, treetops and the roofs of invented red-brick houses behind the wall, blue sky with a few clouds.
 
 AVOID: people, text, numbers, house numbers, logos, real brands, watermarks, ice rink, hockey equipment.
 ```
