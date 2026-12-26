@@ -12,12 +12,12 @@ import { drawKey, drawSunburst } from './widgets.ts';
 const YELLOW = '#ffe14a';
 const BLUE = '#5fe3ff';
 const BOARD = { x: 30, y: 72, width: 580, height: 252 };
-const TAB = { x: 65, y: 46, width: 160, height: 18, step: 175, textSize: 9 };
+const TAB = { x: 65, y: 46, width: 160, height: 18, step: 175, textSize: 9, reach: 7 };
 
 interface Page { title: string; draw(ctx: Ctx, input: Input): void }
 
 const PAGES: readonly Page[] = [
-  { title: 'CONTROLS', draw: drawControls },
+  { title: 'CONTROLS', draw: (ctx, input) => (input.touch.isInUse ? drawTouchGuide(ctx) : drawControls(ctx, input)) },
   { title: 'MOVES', draw: drawMoves },
   { title: 'ITEMS AND STARS', draw: drawItemsAndStars },
 ];
@@ -58,7 +58,8 @@ export class HowToPlayScreen implements Screen {
     PAGES.forEach(({ title }, index) => this.drawTab(ctx, title, index));
     drawPanel(ctx, BOARD, '#33234f');
     PAGES[this.page]!.draw(ctx, this.services.input);
-    drawText(ctx, 'LEFT / RIGHT = TURN PAGE    ESC = BACK', VIEW.width / 2, 339, { size: 9, align: 'center' });
+    const hint = this.services.input.touch.isInUse ? 'TAP HERE TO GO BACK' : 'LEFT / RIGHT = TURN PAGE    ESC = BACK';
+    drawText(ctx, hint, VIEW.width / 2, 339, { size: 9, align: 'center' });
   }
 
   private drawTab(ctx: Ctx, title: string, index: number): void {
@@ -72,7 +73,7 @@ export class HowToPlayScreen implements Screen {
 
 function tabAt({ x, y }: Point): number | undefined {
   const tab = Math.floor((x - TAB.x) / TAB.step);
-  const isOnTabs = y >= TAB.y && y <= TAB.y + TAB.height;
+  const isOnTabs = y >= TAB.y - TAB.reach && y <= TAB.y + TAB.height + TAB.reach;
   return isOnTabs && tab >= 0 && tab < PAGES.length ? tab : undefined;
 }
 
@@ -103,6 +104,21 @@ function drawControls(ctx: Ctx, input: Input): void {
   const middle = VIEW.width / 2;
   drawText(ctx, 'ESC OR START = PAUSE    M = MUTE', middle, 280, { size: 9, align: 'center' });
   drawText(ctx, 'PLAYING ALONE? BOTH SETS OF KEYS WORK', middle, 299, { size: 9, align: 'center' });
+}
+
+const TOUCH_GUIDE: readonly { name: string; line: string }[] = [
+  { name: 'LEFT THUMB', line: 'DRAG ANYWHERE ON THE LEFT TO MOVE. PUSH FURTHER FOR TURBO' },
+  { name: 'BIG BUTTON', line: 'HOLD TO SHOOT. WITHOUT THE BALL IT HITS, OR DIVES IN GOAL' },
+  { name: 'SMALL BUTTON', line: 'PASS, OR SWITCH PLAYER WITHOUT THE BALL' },
+  { name: 'ITEM BUTTON', line: 'APPEARS WHEN YOU HAVE AN ITEM TO USE' },
+];
+
+function drawTouchGuide(ctx: Ctx): void {
+  TOUCH_GUIDE.forEach(({ name, line }, index) => {
+    const y = 92 + index * 56;
+    drawText(ctx, name, COLUMNS.left, y, { size: 14, color: YELLOW });
+    drawText(ctx, line, COLUMNS.left, y + 21, { size: 11 });
+  });
 }
 
 interface Explanation { name: string; lines: readonly string[] }

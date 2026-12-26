@@ -82,7 +82,8 @@ function stopCharging(controller: Controller): void {
   controller.charge = 0;
 }
 
-function sideControlsBall(match: Match, side: TeamSide): boolean {
+/** True when shooting makes sense: the side has the ball, or a pass on its way. */
+export function sideControlsBall(match: Match, side: TeamSide): boolean {
   const owner = ballOwner(match);
   if (owner) return owner.side === side;
   return match.ball.passTargetId !== undefined && match.ball.lastTouchSide === side;

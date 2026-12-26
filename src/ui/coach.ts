@@ -25,7 +25,7 @@ const opponentsHaveBall = (match: Match, { side }: Controller): boolean => {
 const TIPS: readonly Tip[] = [
   {
     id: 'move', isUseful: () => true,
-    text: (key) => `${key('move')} TO MOVE. HOLD ${key('turbo')} FOR TURBO`,
+    text: (key) => `${key('move')} TO MOVE. ${key('turbo')} FOR TURBO`,
   },
   {
     id: 'star', isUseful: (match, { side }) => match.teams[side].starMeter >= 1,
@@ -49,7 +49,7 @@ const TIPS: readonly Tip[] = [
   },
   {
     id: 'tackle', isUseful: opponentsHaveBall,
-    text: (key) => `${key('shoot')} TO BARGE. SPRINT WITH ${key('turbo')} FIRST TO SLIDE`,
+    text: (key) => `${key('shoot')} TO BARGE. SPRINT WITH ${key('turbo')} TO SLIDE`,
   },
 ];
 

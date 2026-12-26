@@ -37,6 +37,7 @@ export function changeChoice(choices: Choices, key: ChoiceKey, step: number): vo
   else choices.home = previous;
 }
 
+export const needsTwoPeople = ({ mode }: Choices): boolean => MODES[mode]!.controllerSides.length > 1;
 export const homeTeam = (choices: Choices): Team => TEAMS[choices.home]!;
 export const awayTeam = (choices: Choices): Team => TEAMS[choices.away]!;
 

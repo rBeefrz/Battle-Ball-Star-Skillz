@@ -3,22 +3,29 @@
 <head>
 <meta charset="utf-8">
 <title>Battle Ball: Star Skillz</title>
-<meta name="description" content="Battle Ball: Star Skillz is a 3D arcade football (soccer) game for one or two players. Three-a-side teams plus keepers play in a walled garden with big hits, bendable shots, power-up items and special star shots. Played with a keyboard or gamepad; also called a 3-on-3 retro sports game.">
+<meta name="description" content="Battle Ball: Star Skillz is a 3D arcade football (soccer) game for one or two players. Three-a-side teams plus keepers play in a walled garden with big hits, bendable shots, power-up items and special star shots. Played with a keyboard, a gamepad or a touchscreen; also called a 3-on-3 retro sports game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Battle Ball">
+<meta name="theme-color" content="#180e26">
 <style>
-  html, body { margin: 0; height: 100%; background: #180e26; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: #180e26; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   body { display: grid; place-items: center; }
-  main { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; }
-  canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: manipulation; }
+  main { position: relative; width: min(100vw, 177.78vh); width: min(100vw, 177.78dvh); aspect-ratio: 16 / 9; }
+  canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
   #notice { position: absolute; inset: 40% 10% auto; margin: 0; color: #fff; font: 20px/1.5 system-ui, sans-serif; text-align: center; }
+  #turn { display: none; position: fixed; inset: 0; place-content: center; padding: 10%; background: #2f55c4; color: #ffe14a; font: 34px/1.3 "Battle Lettering", system-ui, sans-serif; text-align: center; }
+  @media (orientation: portrait) and (pointer: coarse) { #turn { display: grid; } }
 </style>
 </head>
 <body>
 <main>
 <p id="notice" role="status"></p>
 <canvas id="stage" aria-hidden="true"></canvas>
-<canvas id="game" aria-label="Battle Ball: Star Skillz, an arcade football game played with keyboard or gamepad"></canvas>
+<canvas id="game" aria-label="Battle Ball: Star Skillz, an arcade football game played with keyboard, gamepad or touchscreen"></canvas>
 </main>
+<p id="turn" style="margin:0">Turn your phone sideways to play</p>
 <script type="module">/*GAME*/</script>
 </body>
 </html>

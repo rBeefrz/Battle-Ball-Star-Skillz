@@ -23,12 +23,15 @@ export function drawMatchOverlay(ctx: Ctx, match: Match, effects: Effects, proje
   effects.drawBanner(ctx);
 }
 
-const TIP = { size: 9, y: 330, height: 19, padding: 12 };
+interface TipLook { size: number; y: number; height: number; padding: number }
+export const TIP_AT_BOTTOM: TipLook = { size: 9, y: 330, height: 19, padding: 12 };
+/** Clear of the thumbs, and bigger for a small screen. */
+export const TIP_AT_TOP: TipLook = { size: 11, y: 58, height: 23, padding: 14 };
 
-export function drawTip(ctx: Ctx, tip: string): void {
-  const width = widthOf(tip, TIP.size) + TIP.padding * 2;
-  drawPanel(ctx, { x: (VIEW.width - width) / 2, y: TIP.y, width, height: TIP.height }, '#33234f');
-  drawText(ctx, tip, VIEW.width / 2, TIP.y + (TIP.height - TIP.size) / 2, { size: TIP.size, align: 'center', color: '#ffe14a' });
+export function drawTip(ctx: Ctx, tip: string, look: TipLook): void {
+  const width = widthOf(tip, look.size) + look.padding * 2;
+  drawPanel(ctx, { x: (VIEW.width - width) / 2, y: look.y, width, height: look.height }, '#33234f');
+  drawText(ctx, tip, VIEW.width / 2, look.y + (look.height - look.size) / 2, { size: look.size, align: 'center', color: '#ffe14a' });
 }
 
 const tagHeight = (player: Player): number => HEAD_ROOM * (player.character.height ?? 1) ** 0.95 * bodyScale(player);

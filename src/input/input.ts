@@ -1,5 +1,7 @@
 import { limitLength, vec } from '../core/vec.ts';
 import type { Control, PadState } from '../sim/types.ts';
+import { TouchControls } from './touch.ts';
+import { HELD_UPRIGHT, TOUCH_FIRST } from './touchscreen.ts';
 
 type Action = 'up' | 'down' | 'left' | 'right' | 'pass' | 'shoot' | 'item' | 'turbo';
 type Keymap = Record<Action, string>;
@@ -14,12 +16,21 @@ const QWERTY_LABELS: Record<string, string> = { Comma: ',', Period: '.', Slash: 
 export const GAMEPAD_LABELS: Record<Control, string> = {
   move: 'LEFT STICK', pass: 'A / CROSS', shoot: 'B / CIRCLE', item: 'Y / TRIANGLE', turbo: 'RB / R1',
 };
+const TOUCH_LABELS: Record<Control, string> = {
+  move: 'LEFT THUMB', pass: 'SMALL BUTTON', shoot: 'BIG BUTTON', item: 'ITEM BUTTON', turbo: 'FULL STICK',
+};
 const STICK_DEAD_ZONE = 0.25;
 const GAME_KEYS = new Set([...KEYMAPS.flatMap((keymap) => Object.values(keymap)), 'Enter', 'Escape', 'Space']);
 
-export interface MenuInput { x: number; y: number; confirm: boolean; back: boolean; pause: boolean }
+export interface MenuInput {
+  x: number; y: number; confirm: boolean; back: boolean; pause: boolean;
+  /** The player left the page or turned their phone upright. */
+  isInterrupted: boolean;
+}
 
 export class Input {
+  readonly touch = new TouchControls(window.matchMedia(TOUCH_FIRST).matches);
+  private wasInterrupted = false;
   private readonly held = new Set<string>();
   private readonly pressed = new Set<string>();
   private previousGamepadMenu = new Set<string>();
@@ -31,7 +42,19 @@ export class Input {
     target.addEventListener('keydown', (event) => this.onKeyDown(event));
     target.addEventListener('keyup', (event) => this.held.delete(event.code));
     target.addEventListener('blur', () => this.held.clear());
+    target.document.addEventListener('visibilitychange', () => {
+      if (target.document.hidden) this.interrupt();
+    });
+    target.matchMedia(HELD_UPRIGHT).addEventListener('change', ({ matches }) => {
+      if (matches) this.interrupt();
+    });
     void this.readKeyboardLayout();
+  }
+
+  private interrupt(): void {
+    this.wasInterrupted = true;
+    this.held.clear();
+    this.touch.releaseAll();
   }
 
   private onKeyDown(event: KeyboardEvent): void {
@@ -39,6 +62,7 @@ export class Input {
     if (GAME_KEYS.has(event.code)) event.preventDefault();
     if (!event.repeat) this.pressed.add(event.code);
     this.held.add(event.code);
+    this.touch.isInUse = false;
     KEYMAPS.forEach((keymap, pad) => {
       if (Object.values(keymap).includes(event.code)) this.onGamepad.delete(pad);
     });
@@ -56,6 +80,7 @@ export class Input {
 
   /** Names the button on whatever this player is holding. */
   labelOf(pad: number, control: Control): string {
+    if (this.touch.isInUse && pad === 0) return TOUCH_LABELS[control];
     return this.onGamepad.has(pad) ? GAMEPAD_LABELS[control] : this.keyboardLabel(pad, control);
   }
 
@@ -75,10 +100,16 @@ export class Input {
   readPads(count: number): PadState[] {
     const pads = KEYMAPS.map((keymap, index) => {
       const gamepad = readGamepad(index);
-      if (isInUse(gamepad)) this.onGamepad.add(index);
+      if (isInUse(gamepad)) this.noticeGamepad(index);
       return merge(this.readKeys(keymap), gamepad);
     });
+    pads[0] = merge(pads[0]!, this.touch.read());
     return count === 1 ? [merge(pads[0]!, pads[1]!)] : pads.slice(0, count);
+  }
+
+  private noticeGamepad(index: number): void {
+    this.onGamepad.add(index);
+    this.touch.isInUse = false;
   }
 
   private readKeys(keymap: Keymap): PadState {
@@ -99,7 +130,9 @@ export class Input {
       confirm: was('Enter', 'Space', 'KeyF', 'KeyG'),
       back: was('Escape'),
       pause: was('Escape', 'Enter', 'Start'),
+      isInterrupted: this.wasInterrupted,
     };
+    this.wasInterrupted = false;
     this.pressed.clear();
     return menu;
   }

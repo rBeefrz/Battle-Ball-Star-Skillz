@@ -1,5 +1,6 @@
 import { Sound } from './audio/sound.ts';
 import { Input } from './input/input.ts';
+import { connectTouch, toView } from './input/touchscreen.ts';
 import { loadArt } from './render/art.ts';
 import { loadLettering } from './render/lettering.ts';
 import { OVERLAY_SHARPNESS, VIEW } from './render/canvas.ts';
@@ -22,14 +23,13 @@ window.addEventListener('keydown', (event) => {
   sound.unlock();
   if (event.key.toLowerCase() === 'm' && !event.repeat) sound.toggleMute();
 });
+connectTouch(input.touch, canvas);
+// Phones only allow sound once a finger has been lifted.
+window.addEventListener('pointerup', () => sound.unlock());
 canvas.addEventListener('pointerdown', (event) => {
   sound.unlock();
   window.focus();
-  const box = canvas.getBoundingClientRect();
-  click = {
-    x: ((event.clientX - box.left) / box.width) * VIEW.width,
-    y: ((event.clientY - box.top) / box.height) * VIEW.height,
-  };
+  click = toView(canvas, event);
 });
 
 function run(firstScreen: Screen): void {

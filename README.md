@@ -26,6 +26,9 @@ npm run release  # the same page, saved in release/ for publishing
 | Use item | H | `/` / `!` | Y / Triangle |
 | Turbo | Left Shift | Right Shift | RB or RT / R1 or R2 |
 
+On a phone or tablet, held sideways, drag your left thumb to move (push further for turbo) and use the buttons on the right.
+Touch play is for one person.
+
 With one player, both key sets work. `Esc` pauses. **How to play**, in the team select and pause menus, explains the controls,
 moves, items and star shots, and short tips appear the first time each one is useful. `M` mutes.
 

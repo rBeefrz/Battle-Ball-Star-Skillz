@@ -23,6 +23,7 @@ The match, now drawn in real-time 3D.
 - Faces that react: gritted teeth, grins, long faces and crossed-out eyes; and a number on every back
 - In two-player games the camera pulls back to keep both people in the picture
 - A How to play screen, a proper pause menu, and short tips the first time each one is useful
+- Phones and tablets: a thumb stick, touch buttons, bigger menus and automatic pausing
 - A lower wall on the near side, so it no longer hides legs or the ball
 
 | | |

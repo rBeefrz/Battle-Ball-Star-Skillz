@@ -10,7 +10,7 @@ export type PauseChoice = 'resume' | 'help' | 'quit';
 const ROWS: readonly { choice: PauseChoice; label: string }[] = [
   { choice: 'resume', label: 'PLAY ON' }, { choice: 'help', label: 'HOW TO PLAY' }, { choice: 'quit', label: 'QUIT TO MENU' },
 ];
-const ROW = { x: 220, top: 142, width: 200, height: 28, gap: 8, textSize: 13 };
+const ROW = { x: 210, top: 140, width: 220, height: 38, gap: 9, textSize: 15 };
 const ROW_STEP = ROW.height + ROW.gap;
 
 export class PauseMenu {
@@ -38,7 +38,7 @@ export class PauseMenu {
   draw(ctx: Ctx): void {
     ctx.fillStyle = 'rgba(24,14,38,0.72)';
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
-    drawText(ctx, 'PAUSED', VIEW.width / 2, 86, { size: 34, align: 'center', color: '#ffe14a' });
+    drawText(ctx, 'PAUSED', VIEW.width / 2, 78, { size: 34, align: 'center', color: '#ffe14a' });
     ROWS.forEach(({ label }, index) => {
       const y = ROW.top + index * ROW_STEP;
       const isSelected = index === this.selected;
