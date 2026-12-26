@@ -4,7 +4,8 @@ Do this after Follow-up 1 is approved. It adds two teams of three to the charact
 
 - All six are **invented adult cartoon characters**. Follow the written descriptions only.
 - Do not open, upload or use anything in `art/inspiration/`. Do not try to match any real person.
-- Attach `key-look-final.png` as the style reference.
+- **The line-up in section 1 is being revised in `FOLLOW_UP_3.md`. Go there first.**
+- Attach the approved garden line-up as the style reference for the sheets.
 - Make the line-up first, then **stop and show it**. Make the six sheets only once it is approved.
 - Save PNGs at the largest size you can, under the exact names given.
 
@@ -18,14 +19,14 @@ Team line-up of exactly six characters from an original arcade football video ga
 SCENE: two groups of three, facing the viewer, full bodies visible, standing on a scruffy lawn in front of a tall red-brick garden wall on a bright afternoon. Playful, competitive mood. Each character has a clearly different height, outline and personality.
 
 LEFT GROUP, all in a berry pink football shirt with two thin cream hoops across the chest, dark plum shorts, cream socks:
-- The joker. Lanky adult, olive skin, enormous curly ginger beard, battered toy gold crown jammed over messy ginger curls, one eyebrow up, huge laugh.
-- The engine. Barrel-chested adult, light brown skin, slicked-back black hair, thick black moustache, sleeves pushed up over big forearms, determined grin.
-- The speedster. Very short, wiry adult, dark brown skin, bright silver bob haircut, pink headband, bright yellow boots, mischievous gap-toothed smile.
+- The joker. Lean man in his thirties, light skin, short tousled mid-brown hair, short neat dark brown beard, battered toy gold crown worn slightly crooked, dry deadpan half-smile.
+- The engine. Solid, athletic man in his thirties, light skin with a warm tone, short dark brown hair pushed up at the front, light stubble, big friendly grin.
+- The speedster. Very short, wiry young man, fair skin with rosy cheeks, very short cropped pale blond hair, bright yellow boots, beaming and full of energy.
 
 RIGHT GROUP, all in a deep teal football shirt with one broad white diagonal sash, navy shorts, white socks:
-- The tower. Absurdly tall and thin adult, by far the longest legs in the game, pale freckled skin, floppy dark red hair over one eye, sleepy half-smile.
-- The old fox. Stocky older adult, brown skin, bushy white eyebrows and a white goatee, faded green bucket hat, twinkling eyes, sly smirk.
-- The trickster. Small, bouncy adult, tan skin, big round purple afro, purple scarf tied at the neck, cheeky sideways grin.
+- The tower. Extremely tall, slim man in his twenties, by far the longest legs in the game, light skin, short mid-brown hair swept up and to one side, light stubble, relaxed open smile.
+- The old fox. Fit older man in his sixties, light, slightly ruddy skin with laughter lines, short grey hair, clean-shaven, faded green bucket hat pushed back so the hair shows, huge twinkly grin.
+- The trickster. Short, springy young man, fair skin, short messy sandy blond hair with a fringe, purple scarf tied at the neck, wide cheeky grin.
 
 PLAIN KIT: no club badge, no maker's mark, no numbers, plain solid black boots unless stated, with no stripes or symbols.
 
@@ -43,7 +44,7 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
-CHARACTER: The joker. Lanky adult, olive skin, enormous curly ginger beard, battered toy gold crown jammed over messy ginger curls, one eyebrow up, huge laugh.
+CHARACTER: The joker. Lean man in his thirties, light skin, short tousled mid-brown hair, short neat dark brown beard, battered toy gold crown worn slightly crooked, dry deadpan half-smile.
 KIT: berry pink football shirt with two thin cream hoops across the chest, dark plum shorts, cream socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
@@ -60,7 +61,7 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
-CHARACTER: The engine. Barrel-chested adult, light brown skin, slicked-back black hair, thick black moustache, sleeves pushed up over big forearms, determined grin.
+CHARACTER: The engine. Solid, athletic man in his thirties, light skin with a warm tone, short dark brown hair pushed up at the front, light stubble, big friendly grin.
 KIT: berry pink football shirt with two thin cream hoops across the chest, dark plum shorts, cream socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
@@ -77,7 +78,7 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
-CHARACTER: The speedster. Very short, wiry adult, dark brown skin, bright silver bob haircut, pink headband, bright yellow boots, mischievous gap-toothed smile.
+CHARACTER: The speedster. Very short, wiry young man, fair skin with rosy cheeks, very short cropped pale blond hair, bright yellow boots, beaming and full of energy.
 KIT: berry pink football shirt with two thin cream hoops across the chest, dark plum shorts, cream socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
@@ -96,7 +97,7 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
-CHARACTER: The tower. Absurdly tall and thin adult, by far the longest legs in the game, pale freckled skin, floppy dark red hair over one eye, sleepy half-smile.
+CHARACTER: The tower. Extremely tall, slim man in his twenties, by far the longest legs in the game, light skin, short mid-brown hair swept up and to one side, light stubble, relaxed open smile.
 KIT: deep teal football shirt with one broad white diagonal sash, navy shorts, white socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
@@ -113,7 +114,7 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
-CHARACTER: The old fox. Stocky older adult, brown skin, bushy white eyebrows and a white goatee, faded green bucket hat, twinkling eyes, sly smirk.
+CHARACTER: The old fox. Fit older man in his sixties, light, slightly ruddy skin with laughter lines, short grey hair, clean-shaven, faded green bucket hat pushed back so the hair shows, huge twinkly grin.
 KIT: deep teal football shirt with one broad white diagonal sash, navy shorts, white socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
@@ -130,7 +131,7 @@ Character turnaround sheet for a 3D game model, matching the attached style refe
 
 POSE: neutral A-pose, arms held away from the body, legs apart, hands open, mouth closed. Identical face, hair, body and kit in all four views.
 
-CHARACTER: The trickster. Small, bouncy adult, tan skin, big round purple afro, purple scarf tied at the neck, cheeky sideways grin.
+CHARACTER: The trickster. Short, springy young man, fair skin, short messy sandy blond hair with a fringe, purple scarf tied at the neck, wide cheeky grin.
 KIT: deep teal football shirt with one broad white diagonal sash, navy shorts, white socks.
 
 BACKGROUND: plain light grey, even lighting, no cast shadows, no props.
