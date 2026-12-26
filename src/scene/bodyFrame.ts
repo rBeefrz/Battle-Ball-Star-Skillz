@@ -22,6 +22,18 @@ const OUTWARDS = [-1, 1] as const;
 
 export const turn = (x: number, y = 0, z = 0): Quaternion => new Quaternion().setFromEuler(new Euler(x, y, z));
 
+/** A movement part of the way between two others: 0 is all `from`, 1 all `to`. */
+export function blendFrames(from: BodyFrame, to: BodyFrame, share: number): BodyFrame {
+  const mix = (a: Quaternion, b: Quaternion): Quaternion => a.clone().slerp(b, share);
+  const mixLimb = (a: LimbTurn, b: LimbTurn): LimbTurn => ({ upper: mix(a.upper, b.upper), lower: mix(a.lower, b.lower) });
+  return {
+    tilt: mix(from.tilt, to.tilt), pelvis: mix(from.pelvis, to.pelvis), spine: mix(from.spine, to.spine), head: mix(from.head, to.head),
+    arms: [mixLimb(from.arms[0], to.arms[0]), mixLimb(from.arms[1], to.arms[1])],
+    legs: [mixLimb(from.legs[0], to.legs[0]), mixLimb(from.legs[1], to.legs[1])],
+    hips: from.hips.clone().lerp(to.hips, share),
+  };
+}
+
 /** Eases every joint towards the frame, so that changes of action never snap. */
 export function easeInto(figure: Bobblehead, frame: BodyFrame, seconds: number): void {
   const blend = 1 - Math.exp(-SMOOTHING * seconds);

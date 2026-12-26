@@ -1,10 +1,10 @@
 import type { Action, Fall, Kick } from './action.ts';
-import type { BodyFrame } from './bodyFrame.ts';
+import { blendFrames, type BodyFrame } from './bodyFrame.ts';
 import type { Mannerisms } from './mannerisms.ts';
 import { type ClipName, clipNamed, frameAt, mirrored } from './motion.ts';
 
 /** Which moment of which recording to show. */
-interface Cue { clip: ClipName; time: number; isMirrored?: boolean }
+interface Cue { clip: ClipName; time: number; isMirrored?: boolean; blend?: { cue: Cue; share: number } }
 
 /** Moments within the recordings, in seconds. */
 const KICKS: Record<Kick, { clip: ClipName; strike: number; finish: number; length: number }> = {
@@ -28,16 +28,23 @@ const DIVE = { start: 0.42, stretched: 1.0, landed: 1.6, standing: 3.1 };
 const DIVE_LENGTH = 0.42;
 const SLIDE_LENGTH = 0.2;
 const MOVING = 12;
+/** A limp stays at full strength until it starts to fade. */
+const LIMP = { fadesFrom: 1.5, gone: 3 };
 
 const between = (from: number, to: number, share: number): number => from + (to - from) * Math.min(1, Math.max(0, share));
 
 /** Undefined when this action has no recording; the caller then falls back on the built-in poses. */
 export function recordedFrame(action: Action, mannerisms: Mannerisms): BodyFrame | undefined {
   const cue = chooseCue(action, mannerisms);
-  const clip = cue && clipNamed(cue.clip);
+  return cue && play(cue);
+}
+
+function play({ clip: name, time, isMirrored, blend }: Cue): BodyFrame | undefined {
+  const clip = clipNamed(name);
   if (!clip) return undefined;
-  const frame = frameAt(clip, cue.time);
-  return cue.isMirrored ? mirrored(frame) : frame;
+  const frame = isMirrored ? mirrored(frameAt(clip, time)) : frameAt(clip, time);
+  const other = blend && play(blend.cue);
+  return other ? blendFrames(frame, other, blend.share) : frame;
 }
 
 function chooseCue(action: Action, mannerisms: Mannerisms): Cue | undefined {
@@ -85,8 +92,13 @@ function kicking({ kick, sinceKick }: Action): Cue {
   return { clip, time: between(strike, finish, sinceKick / length) };
 }
 
-function running({ isSprinting, strides }: Action, { jog, sprint }: Mannerisms): Cue {
-  const clip = isSprinting ? sprint : jog;
+function running({ isSprinting, strides, sinceGettingUp }: Action, { jog, sprint, limp }: Mannerisms): Cue {
+  const cue = striding(isSprinting ? sprint : jog, strides);
+  if (!limp || sinceGettingUp >= LIMP.gone) return cue;
+  return { ...cue, blend: { cue: striding(limp, strides), share: between(1, 0, (sinceGettingUp - LIMP.fadesFrom) / (LIMP.gone - LIMP.fadesFrom)) } };
+}
+
+function striding(clip: ClipName, strides: number): Cue {
   const rounds = strides / (STRIDES_RECORDED[clip] ?? 1);
   return { clip, time: (rounds % 1) * lengthOf(clip) };
 }

@@ -13,6 +13,8 @@ export interface Action {
   /** Full running strides taken so far; the part after the point drives the legs. */
   strides: number;
   isSprinting: boolean;
+  /** Seconds since getting up from the last knock-down. */
+  sinceGettingUp: number;
   charge: number;
   /** Seconds since the last kick. */
   sinceKick: number;
@@ -30,6 +32,6 @@ export interface Action {
 }
 
 export const AT_EASE: Action = {
-  stance: 'active', previousStance: 'active', sinceStance: 0, stanceLeft: 0, speed: 0, strides: 0, isSprinting: false, charge: 0, sinceKick: Infinity,
+  stance: 'active', previousStance: 'active', sinceStance: 0, stanceLeft: 0, speed: 0, strides: 0, isSprinting: false, sinceGettingUp: Infinity, charge: 0, sinceKick: Infinity,
   kick: 'pass', fall: 'backwards', celebratingFor: 0, isKeeper: false, isReaching: false, holdingFor: 0, diveSide: 0, time: 0,
 };

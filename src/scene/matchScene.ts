@@ -27,7 +27,7 @@ const SIDES: readonly TeamSide[] = ['home', 'away'];
 /** Each player has two outfits ready, so that going in goal is an instant change. */
 interface Actor {
   body: Group; outfield: Bobblehead; keeper: Bobblehead; ring: Mesh; ice: Mesh;
-  strides: number; sinceKick: number; kick: Kick; fall: Fall; falls: number; celebratingFor: number; holdingFor: number;
+  strides: number; sinceGettingUp: number; sinceKick: number; kick: Kick; fall: Fall; falls: number; celebratingFor: number; holdingFor: number;
   stance: Stance; previousStance: Stance; sinceStance: number; diveSide: number;
 }
 
@@ -89,7 +89,7 @@ export class MatchScene {
     body.add(outfield.root, keeper.root, ice);
     this.group.add(body, ring);
     return {
-      body, outfield, keeper, ring, ice, strides: 0, sinceKick: Infinity, kick: 'pass', fall: 'backwards', falls: 0, celebratingFor: 0, holdingFor: 0,
+      body, outfield, keeper, ring, ice, strides: 0, sinceGettingUp: Infinity, sinceKick: Infinity, kick: 'pass', fall: 'backwards', falls: 0, celebratingFor: 0, holdingFor: 0,
       stance: 'active', previousStance: 'active', sinceStance: 0, diveSide: 0,
     };
   }
@@ -143,6 +143,7 @@ export class MatchScene {
     const speed = magnitude(player.velocity);
     actor.strides += (speed * seconds) / strideLength(figure);
     actor.sinceKick += seconds;
+    actor.sinceGettingUp += seconds;
     this.followStance(actor, player, seconds);
     const isCelebrating = match.phase === 'goal' && player.side === match.lastScoringSide;
     actor.celebratingFor = isCelebrating ? actor.celebratingFor + seconds : 0;
@@ -161,9 +162,9 @@ export class MatchScene {
   }
 
   private describe(match: Match, player: Player, actor: Actor): Action {
-    const { stance, previousStance, sinceStance, strides, sinceKick, kick, fall, celebratingFor, holdingFor, diveSide } = actor;
+    const { stance, previousStance, sinceStance, strides, sinceGettingUp, sinceKick, kick, fall, celebratingFor, holdingFor, diveSide } = actor;
     return {
-      stance, previousStance, sinceStance, strides, sinceKick, kick, fall, celebratingFor, holdingFor, diveSide,
+      stance, previousStance, sinceStance, strides, sinceGettingUp, sinceKick, kick, fall, celebratingFor, holdingFor, diveSide,
       isSprinting: player.isSprinting, isKeeper: player.isKeeper,
       stanceLeft: player.stanceTime, speed: magnitude(player.velocity), charge: player.charge,
       isReaching: player.isKeeper && match.ball.isShot, time: this.time + player.id,
@@ -173,6 +174,7 @@ export class MatchScene {
   private followStance(actor: Actor, player: Player, seconds: number): void {
     actor.sinceStance += seconds;
     if (actor.stance === player.stance) return;
+    if (actor.stance === 'down') actor.sinceGettingUp = 0;
     actor.previousStance = actor.stance;
     actor.stance = player.stance;
     actor.sinceStance = 0;
